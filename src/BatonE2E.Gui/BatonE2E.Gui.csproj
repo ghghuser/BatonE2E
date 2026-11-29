@@ -17,6 +17,10 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
   </ItemGroup>
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\assets\tray-base.png')">
+    <!-- トレイアイコンの下地（状態の色の丸を重ねて描く） -->
+    <EmbeddedResource Include="..\..\assets\tray-base.png" LogicalName="tray-base.png" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BatonE2E.Core\BatonE2E.Core.csproj" />
   </ItemGroup>

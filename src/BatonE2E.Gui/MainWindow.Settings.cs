@@ -238,10 +238,9 @@ public partial class MainWindow
         };
         tbProfileLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentHoverBrush");
         row.Children.Add(tbProfileLabel);
-        // 変更があるときは、見出しを黄文字にして、その横に知らせる
-        tbDirty = new TextBlock { Text = Loc.Get("gui.set.dirty"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        // 変更があるときは、見出しを黄文字にして、入力欄の右側に知らせる
+        tbDirty = new TextBlock { Text = Loc.Get("gui.set.dirty"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(10, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
         tbDirty.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
-        row.Children.Add(tbDirty);
 
         // プロファイルが無い（なし）ときは、入力欄が空で薄く「（なし）」と出す。入力し始めると消える
         tbProfileName = new TextBox { Width = 200, Text = _curProfile };
@@ -275,16 +274,17 @@ public partial class MainWindow
             if (lbProfiles.SelectedItem is not string n) return;
             popProfiles.IsOpen = false;
             lbProfiles.SelectedItem = null;
-            SwitchProfile(n == Loc.Get("gui.profile.none") ? "" : n);
+            SwitchProfile(n);
         };
         drop.Click += (_, _) =>
         {
             if ((DateTime.UtcNow - _profilePopupClosedAt).TotalMilliseconds < 250) return; // ▼を押して閉じた直後の再オープンを防ぐ
             RefreshProfiles();
-            popProfiles.IsOpen = true;
+            if (lbProfiles.Items.Count > 0) popProfiles.IsOpen = true;   // プロファイルが何も無いときは開かない（入力するだけ）
         };
         combo.Children.Add(popProfiles);
         row.Children.Add(combo);
+        row.Children.Add(tbDirty);
 
         btnSave = ProfileButton("gui.set.save", OnProfileSave);
         btnSave.SetResourceReference(StyleProperty, "PrimaryButton");

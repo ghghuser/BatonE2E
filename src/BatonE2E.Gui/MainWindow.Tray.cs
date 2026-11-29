@@ -48,17 +48,30 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>状態を表す丸いアイコンを描く（外部ファイルなし）。</summary>
+    /// <summary>トレイのアイコンを描く。アプリのアイコン（埋め込みの tray-base.png）の右下に、状態の色の丸を重ねる（画像が無ければ丸だけ）。</summary>
     private static System.Drawing.Icon MakeIcon(System.Drawing.Color c)
     {
         using var bmp = new System.Drawing.Bitmap(32, 32);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
             using var fill = new System.Drawing.SolidBrush(c);
-            using var rim = new System.Drawing.Pen(System.Drawing.Color.FromArgb(0x1E, 0x1F, 0x22), 3);
-            g.FillEllipse(fill, 3, 3, 26, 26);
-            g.DrawEllipse(rim, 3, 3, 26, 26);
+            using var res = typeof(MainWindow).Assembly.GetManifestResourceStream("tray-base.png");
+            if (res != null)
+            {
+                using var baseImg = new System.Drawing.Bitmap(res);
+                g.DrawImage(baseImg, 0, 0, 32, 32);
+                using var rim2 = new System.Drawing.Pen(System.Drawing.Color.FromArgb(0x1E, 0x1F, 0x22), 2);
+                g.FillEllipse(fill, 17, 17, 14, 14);
+                g.DrawEllipse(rim2, 17, 17, 14, 14);
+            }
+            else
+            {
+                using var rim = new System.Drawing.Pen(System.Drawing.Color.FromArgb(0x1E, 0x1F, 0x22), 3);
+                g.FillEllipse(fill, 3, 3, 26, 26);
+                g.DrawEllipse(rim, 3, 3, 26, 26);
+            }
         }
         var h = bmp.GetHicon();
         try { return (System.Drawing.Icon)System.Drawing.Icon.FromHandle(h).Clone(); }

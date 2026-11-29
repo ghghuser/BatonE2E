@@ -11,9 +11,9 @@ public partial class MainWindow
 {
     private void RefreshProfiles()
     {
-        var items = new List<string> { Loc.Get("gui.profile.none") };
+        var items = new List<string>();
         try { items.AddRange(ProfileStore.List(App.ConfigPath)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* 一覧が読めなければ「（なし）」だけ */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* 一覧が読めなければ空 */ }
         lbProfiles.ItemsSource = items;
     }
 
@@ -27,12 +27,8 @@ public partial class MainWindow
     /// <summary>いま使っているプロファイルの表示名（使っていなければ「（なし）」）。</summary>
     private string CurrentProfileName => _curProfile.Length > 0 ? _curProfile : Loc.Get("gui.profile.none");
 
-    /// <summary>入力欄の名前（「（なし）」や空はプロファイル無し）。</summary>
-    private string BoxName()
-    {
-        var n = ProfileStore.Clean(tbProfileName.Text);
-        return ProfileStore.IsNoneName(n) ? "" : n;
-    }
+    /// <summary>入力欄の名前（空ならプロファイル無し。「（なし）」も普通の名前として使える）。</summary>
+    private string BoxName() => ProfileStore.Clean(tbProfileName.Text);
 
     /// <summary>保存。入力欄の名前が現在のプロファイルと同じなら上書き、違う名前なら新しいプロファイルとして保存して以後それを使う
     /// （同名の別プロファイルがあれば上書きしてよいか確認）。名前が空で最初から（なし）なら config.json へ。全体の設定も一緒に保存する。</summary>
@@ -93,14 +89,6 @@ public partial class MainWindow
         var cur = CurrentProfileName;
         tbProfileName.Text = _curProfile;
         if (name == _curProfile) return;
-        if (name.Length == 0)   // 「（なし）」: プロファイルを外す。入力欄の内容はそのまま（保存で config.json に全項目を書く）
-        {
-            _curProfile = "";
-            tbProfileName.Text = "";
-            UpdateDirty();
-            if (!quiet) SetMsg(Loc.Get("gui.profile.detached"), Msg.Warn);
-            return;
-        }
         if (ProfileStore.CheckName(name) != null || !ProfileStore.Exists(App.ConfigPath, name)) { ProfileError("gui.profile.err.none", name); return; }
         if (!skipConfirm && ReadUi(out _).ToJson() != _set.ToJson()
             && !ConfirmDialog.Ask(this, Loc.Get("gui.profile.confirm.discard", cur), Loc.Get("gui.profile.title"), false))

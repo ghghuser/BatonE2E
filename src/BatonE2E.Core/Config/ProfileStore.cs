@@ -23,11 +23,6 @@ public static class ProfileStore
 
     internal static string BackupDirOf(string configPath, string name) => Path.Combine(AppSettings.BackupDir(configPath), "profile-" + name);
 
-    /// <summary>「プロファイルを使わない」状態の表示名と同じ名前（作れない）。</summary>
-    private static readonly string[] ReservedNone = { "（なし）", "(なし)", "(None)", "（None）" };
-
-    public static bool IsNoneName(string? name) => ReservedNone.Contains(Clean(name), StringComparer.OrdinalIgnoreCase);
-
     /// <summary>名前の前後の空白を除く。</summary>
     public static string Clean(string? name) => (name ?? "").Trim();
 
@@ -36,7 +31,6 @@ public static class ProfileStore
     {
         var n = Clean(name);
         if (n.Length == 0) return new("gui.profile.err.empty", "Profile", Array.Empty<object>());
-        if (IsNoneName(n)) return new("gui.profile.err.chars", "Profile", Array.Empty<object>());
         if (n.Length > MaxNameLength) return new("gui.profile.err.long", "Profile", new object[] { MaxNameLength });
         if (n.Any(c => c < ' ' || BadChars.Contains(c)) || n.EndsWith('.') || Reserved.Contains(n.Split('.')[0].ToUpperInvariant()))
             return new("gui.profile.err.chars", "Profile", Array.Empty<object>());
