@@ -3,5 +3,8 @@
     <!-- 共有フレームワーク（追加のNuGet部品ではない）。Kestrel/WebSocketを使用 -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="Web\viewer.html" LogicalName="viewer.html" />
+    <!-- 文言の内蔵版（Langフォルダが無くても表示できるように）。exeの横のiniがあればそちらを優先する -->
+    <EmbeddedResource Include="..\BatonE2E\Lang\ja.ini" LogicalName="lang.ja.ini" />
+    <EmbeddedResource Include="..\BatonE2E\Lang\en.ini" LogicalName="lang.en.ini" />
   </ItemGroup>
 </Project>

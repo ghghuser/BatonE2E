@@ -22,8 +22,30 @@ public static class Loc
     public static void Load(string langDir, string language)
     {
         Language = language;
+        _map = Build(langDir, language);
+    }
+
+    /// <summary>exeに内蔵した文言を下地にして、langDir の ini があればその内容で上書きする。
+    /// ファイルが無い・読めない・一部のキーが足りない場合も、内蔵の文言で表示できる。</summary>
+    public static Dictionary<string, string> Build(string langDir, string language)
+    {
+        var map = Embedded(language);
         var path = Path.Combine(langDir, language + ".ini");
-        _map = File.Exists(path) ? Parse(File.ReadAllText(path, Encoding.UTF8)) : new();
+        try
+        {
+            if (File.Exists(path))
+                foreach (var kv in Parse(File.ReadAllText(path, Encoding.UTF8))) map[kv.Key] = kv.Value;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* 内蔵の文言を使う */ }
+        return map;
+    }
+
+    private static Dictionary<string, string> Embedded(string language)
+    {
+        using var s = typeof(Loc).Assembly.GetManifestResourceStream($"lang.{language}.ini");
+        if (s == null) return new(StringComparer.Ordinal);
+        using var rd = new StreamReader(s, Encoding.UTF8);
+        return Parse(rd.ReadToEnd());
     }
 
     public static Dictionary<string, string> Parse(string text)

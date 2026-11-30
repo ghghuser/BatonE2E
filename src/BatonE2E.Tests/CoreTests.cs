@@ -11,6 +11,19 @@ internal static class CoreTests
         T.Check("Loc.Parse: 改行展開", d["c"] == "1\n2");
         T.Check("Loc.Parse: コメント・節は無視", d.Count == 2);
 
+        var tmp = Path.Combine(Path.GetTempPath(), "batone2e-lang-" + Guid.NewGuid().ToString("N"));
+        var ja0 = Loc.Build(tmp, "ja");
+        var en0 = Loc.Build(tmp, "en");
+        T.Check("文言: Langフォルダが無くても日本語と英語を表示できる", ja0.GetValueOrDefault("gui.dlg.yes") is { Length: > 0 } j && en0.GetValueOrDefault("gui.dlg.yes") is { Length: > 0 } y && j != y);
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            File.WriteAllText(Path.Combine(tmp, "ja.ini"), "gui.dlg.yes=差し替え\n");
+            var ov = Loc.Build(tmp, "ja");
+            T.Check("文言: 外のiniがあればそのキーを優先し、足りないキーは内蔵を使う", ov["gui.dlg.yes"] == "差し替え" && ov["gui.dlg.no"] == ja0["gui.dlg.no"]);
+        }
+        finally { Directory.Delete(tmp, true); }
+
         var vh = BatonE2E.Core.Engine.ViewerTemplate.StockScriptHash;
         var emb = BatonE2E.Core.Engine.ViewerTemplate.ReadEmbedded();
         T.Check("視聴ページCSP: 標準のscriptは1つだけで、ハッシュ（sha256）が取れる", vh.StartsWith("'sha256-") && System.Text.RegularExpressions.Regex.Matches(emb, "<script").Count == 1);

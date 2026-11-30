@@ -18,7 +18,13 @@ public static class ConfirmDialog
             Background = res, MaxWidth = 560, MinWidth = 340, FontFamily = owner?.FontFamily ?? new FontFamily("Yu Gothic UI, Segoe UI"), FontSize = 13,
         };
         if (owner != null && owner.IsVisible) { win.Owner = owner; win.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
-        else win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        else
+        {
+            // 親の画面が無い（起動時など）: 他のウィンドウに隠れないようにする
+            win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            win.ShowInTaskbar = true;
+            win.Topmost = true;
+        }
 
         var yes = new Button { Content = Loc("gui.dlg.yes"), MinWidth = 84, Margin = new Thickness(0, 0, 8, 0) };
         var no = new Button { Content = Loc("gui.dlg.no"), MinWidth = 84, IsDefault = true, IsCancel = true };
