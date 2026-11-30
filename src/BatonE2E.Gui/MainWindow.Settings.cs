@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BatonE2E.Core;
 using BatonE2E.Core.Config;
 using BatonE2E.Core.Engine;
@@ -41,6 +42,10 @@ public partial class MainWindow
     private System.Windows.Controls.Primitives.Popup popProfiles = null!;
     private DateTime _profilePopupClosedAt = DateTime.MinValue;
     private bool _loading;
+    /// <summary>未保存の控えは、入力が落ち着いてから書く。</summary>
+    private readonly DispatcherTimer _draftTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+    /// <summary>中継を開始したときの内容（未保存の変更を含むことがある）。</summary>
+    private AppSettings? _running;
     /// <summary>項目名 → 赤枠をつける入力欄（連動する欄は複数）。</summary>
     private readonly Dictionary<string, List<Control>> _fields = new();
     /// <summary>項目名 → その項目があるタブ（問題が起きたとき、そのタブへ切り替える）。</summary>
@@ -533,14 +538,71 @@ public partial class MainWindow
         // ミラーでは視聴ページのパス・題名は自動で決まるので、これらも使わない
         foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate })
             c.IsEnabled = !mirror;
+        UpdateSourceCard();
     }
 
     private void UpdateDirty()
     {
         if (_loading || tbDirty == null || tbProfileLabel == null || _set == null) return;
-        var dirty = ReadUi(out _).ToJson() != _set.ToJson() || BoxName() != _curProfile;   // 入力欄に新しい名前を書いた状態も「未保存」
+        var ns = ReadUi(out _);
+        ApplyGlobals(ns);
+        var dirty = ns.ProfileJson() != _set.ProfileJson() || BoxName() != _curProfile;   // 入力欄に新しい名前を書いた状態も「未保存」
         tbDirty.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
         tbProfileLabel.SetResourceReference(TextBlock.ForegroundProperty, dirty ? "WarnBrush" : "AccentHoverBrush");
+        _draftTimer.Stop();
+        _draftTimer.Start();
+    }
+
+    private static bool IsBadSound(string path) =>
+        path.Length > 0 && !AppSettings.SoundExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
+
+    /// <summary>「設定」タブの項目（全体の設定）は、変えた時点で反映して保存する。</summary>
+    private void ApplyGlobals(AppSettings ns)
+    {
+        // 通知音のファイル名は入力の途中なら前の値のまま（誤りは控えを書くときに知らせる）
+        if (IsBadSound(ns.NotifySound)) ns.NotifySound = _set.NotifySound;
+        if (ns.SameGlobals(_set)) return;
+        var themeChanged = ns.Theme != _set.Theme;
+        var langChanged = ns.Language != _set.Language && Loc.Resolve(ns.Language) != Loc.Language;
+        _set.CopyGlobalsFrom(ns);
+        if (themeChanged) AppTheme.Apply(_set.Theme);
+        AppLog.FilePath = _set.LogToFile ? Path.Combine(AppContext.BaseDirectory, "BatonE2E.log") : null;
+        if (!WriteConfig(ns)) return;
+        if (_fields.TryGetValue("NotifySound", out var marks))
+            foreach (var c in marks) c.BorderBrush = (Brush)FindResource("LineBrush");
+        var msg = Loc.Get("gui.set.saved", DateTime.Now.ToString("HH:mm:ss"));
+        if (langChanged) msg += "\n" + Loc.Get("gui.set.restart");
+        SetMsg(msg, Msg.Ok);
+    }
+
+    /// <summary>config.json へ書く（全体の設定と、未保存の控え）。失敗は画面に出す。</summary>
+    private bool WriteConfig(AppSettings screen)
+    {
+        try
+        {
+            _set.SaveConfig(App.ConfigPath, screen);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetMsg(Loc.Get("gui.set.notsaved", ex.Message), Msg.Err);
+            return false;
+        }
+    }
+
+    /// <summary>画面の内容を、未保存の控えとして書く。数値が不正な間は前の控えを残す。</summary>
+    private void FlushDraft()
+    {
+        _draftTimer.Stop();
+        if (IsBadSound(tbSound.Text.Trim()))
+        {
+            SetMsg(Loc.Get("gui.set.notsaved", Loc.Get("gui.err.soundext")), Msg.Err);
+            if (_fields.TryGetValue("NotifySound", out var arr)) foreach (var c in arr) c.BorderBrush = _errBrush;
+        }
+        var ns = ReadUi(out var issue);
+        if (issue != null) return;
+        if (IsBadSound(ns.NotifySound)) ns.NotifySound = _set.NotifySound;
+        WriteConfig(ns);
     }
 
     // ---------- 表示 ----------
@@ -585,41 +647,46 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>保存済みの設定にセキュリティを下げる項目があれば、中継画面に常に警告を出す。</summary>
+    /// <summary>保存済み（中継中は動作中）の設定にセキュリティを下げる項目があれば、中継画面に常に警告を出す。</summary>
     private void UpdateSecBanner()
     {
-        var w = _set.SecurityWarnings();
+        var w = (_engine != null ? _running ?? _set : _set).SecurityWarnings();
         tbSecWarn.Text = w.Count == 0 ? "" : Loc.Get("gui.sec.banner") + "\n" + string.Join("\n", w.Select(k => "・" + Loc.Get(k)));
     }
 
     // ---------- 操作 ----------
 
-    private void OnSave(object sender, RoutedEventArgs e)
+    /// <summary>セキュリティが下がる設定が、保存済みの内容より増える場合は必ず確認する。続けてよければ true。</summary>
+    private bool ConfirmWeaker(AppSettings next, string textKey)
+    {
+        var before = _set.SecurityWarnings();
+        var added = next.SecurityWarnings().Where(w => !before.Contains(w)).ToList();
+        if (added.Count == 0) return true;
+        var text = Loc.Get(textKey, string.Join("\n", added.Select(w => "・" + Loc.Get(w))));
+        if (!ConfirmDialog.Ask(this, text, Loc.Get("gui.sec.title"), true)) return false;
+        foreach (var w in added) AppLog.Warn(Loc.Get("gui.sec.log", Loc.Get(w)));
+        return true;
+    }
+
+    /// <summary>画面の内容を、現在のプロファイル（と config.json）へ保存する。保存できたら true。</summary>
+    private bool SaveSettings()
     {
         ClearMarks();
         var ns = ReadUi(out var issue);
         issue ??= ns.Check();
-        if (issue != null) { ShowIssue(issue); return; }
+        if (issue != null) { ShowIssue(issue); return false; }
 
-        // セキュリティが下がる設定に「変更した」ときは、必ず確認する
-        var before = _set.SecurityWarnings();
-        var added = ns.SecurityWarnings().Where(w => !before.Contains(w)).ToList();
-        if (added.Count > 0)
+        if (!ConfirmWeaker(ns, "gui.sec.confirm"))
         {
-            var text = Loc.Get("gui.sec.confirm", string.Join("\n", added.Select(w => "・" + Loc.Get(w))));
-            if (!ConfirmDialog.Ask(this, text, Loc.Get("gui.sec.title"), true))
-            {
-                SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
-                return;
-            }
-            foreach (var w in added) AppLog.Warn(Loc.Get("gui.sec.log", Loc.Get(w)));
+            SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
+            return false;
         }
 
         try { ns.Save(App.ConfigPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SetMsg(Loc.Get("gui.set.notsaved", ex.Message), Msg.Err);
-            return;
+            return false;
         }
         var langChanged = Loc.Resolve(ns.Language) != Loc.Language;
         if (ns.Theme != _set.Theme) AppTheme.Apply(ns.Theme);
@@ -634,6 +701,7 @@ public partial class MainWindow
         var msg = Loc.Get(_engine != null ? "gui.set.saved.running" : "gui.set.saved", DateTime.Now.ToString("HH:mm:ss"));
         if (langChanged) msg += "\n" + Loc.Get("gui.set.restart");
         SetMsg(msg, Msg.Ok);
+        return true;
     }
 
     /// <summary>ViewerPageフォルダを用意し（無ければ viewer.html / viewer.css を作成。既存は上書きしない）、そのフォルダを開く。</summary>

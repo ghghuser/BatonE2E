@@ -41,6 +41,7 @@ internal static class ConfigTests
             T.Check("設定: 壊れていれば既定値で起動し退避する", bad && c.SourcePort == 8000 && Directory.GetFiles(dir, "config.json.broken-*").Length == 1);
 
             RunProfileSplit(dir);
+            RunDraft(dir);
 
             var o = new AppSettings().ToEngineOptions();
             T.Check("設定: パスワード空なら自動生成", o.SourcePassword.Length >= 16 && o.ViewPassword.Length >= 20);
@@ -152,6 +153,45 @@ internal static class ConfigTests
         File.WriteAllText(Path.Combine(d3, "config.json"), "{ \"CurrentProfile\": \"../evil\", \"SourcePort\": 9003 }");
         var mg3 = AppSettings.Load(Path.Combine(d3, "config.json"), out _);
         T.Check("設定: config.jsonの不正なプロファイル名はフォルダ外を読まず「（なし）」扱い", mg3.CurrentProfile == "" && mg3.SourcePort == 9003 && !File.Exists(Path.Combine(d3, "evil.json")));
+    }
+
+    private static void RunDraft(string dir)
+    {
+        foreach (var profile in new[] { "", "夜用" })
+        {
+            var label = profile.Length == 0 ? "控え（プロファイルなし）: " : "控え（プロファイルあり）: ";
+            var d = Path.Combine(dir, "draft" + profile.Length);
+            Directory.CreateDirectory(d);
+            var m = Path.Combine(d, "config.json");
+            var saved = new AppSettings { SourcePort = 9100, CurrentProfile = profile };
+            saved.Save(m);
+            var screen = new AppSettings { SourcePort = 9200, CurrentProfile = profile, ViewPassword = "abc" };
+            saved.SaveConfig(m, screen);
+            var loaded = AppSettings.Load(m, out var bad);
+            var draft = AppSettings.LoadDraft(m, loaded);
+            T.Check(label + "保存済みの内容は変えずに、画面の内容を復元できる", !bad && loaded.SourcePort == 9100 && loaded.CurrentProfile == profile
+                && draft != null && draft.SourcePort == 9200 && draft.ViewPassword == "abc" && draft.CurrentProfile == profile);
+            if (profile.Length > 0)
+                T.Check(label + "プロファイルのファイルは書き換えない", ProfileStore.Load(m, profile, loaded)!.SourcePort == 9100);
+
+            var bdir = AppSettings.BackupDir(m);
+            int Backups() => Directory.Exists(bdir) ? Directory.GetFiles(bdir, "config-*.json").Length : 0;
+            var before = Backups();
+            for (var i = 0; i < 5; i++) { screen.SourcePort = 9300 + i; saved.SaveConfig(m, screen); }
+            T.Check(label + "控えだけの書き換えではバックアップを増やさない", Backups() == before);
+
+            saved.SaveConfig(m, saved);
+            T.Check(label + "保存済みと同じ内容なら控えを残さない", !File.ReadAllText(m).Contains("\"Draft\"") && AppSettings.LoadDraft(m, saved) == null);
+            saved.SaveConfig(m, screen);
+            screen.Save(m);
+            T.Check(label + "保存すると控えは消える", AppSettings.LoadDraft(m, AppSettings.Load(m, out _)) == null);
+        }
+        var broken = Path.Combine(dir, "draft-broken.json");
+        File.WriteAllText(broken, "{ \"Draft\": { \"SourcePort\": \"abc\" } }");
+        T.Check("控え: 壊れた控え・ファイルが無い場合は復元しない", AppSettings.LoadDraft(broken, new AppSettings()) == null
+            && AppSettings.LoadDraft(Path.Combine(dir, "none.json"), new AppSettings()) == null);
+        T.Check("全体の設定の比較: 中継の設定の違いは無視し、全体の設定の違いは検出する", new AppSettings { SourcePort = 1 }.SameGlobals(new AppSettings())
+            && !new AppSettings { Theme = "dark" }.SameGlobals(new AppSettings()));
     }
 
     private static string NormTheme(string t) { var s = new AppSettings { Theme = t }; s.Normalize(); return s.Theme; }

@@ -216,6 +216,63 @@ public sealed class AppSettings
         return g.ToJsonString(Json);
     }
 
+    /// <summary>未保存の変更の控えを入れる config.json のキー。</summary>
+    private const string DraftKey = "Draft";
+
+    /// <summary>全体の設定が other と同じか。</summary>
+    public bool SameGlobals(AppSettings other)
+    {
+        var a = new AppSettings();
+        var b = new AppSettings();
+        a.CopyGlobalsFrom(this);
+        b.CopyGlobalsFrom(other);
+        return a.ToJson() == b.ToJson();
+    }
+
+    /// <summary>config.json だけを書く（プロファイルのファイルは変えない）。this は保存済みの内容、draft は画面の内容。
+    /// draft の中継・鏡の設定が this と違えば、未保存の控えとして一緒に書く（次の起動で復元する。パスワードも平文で入る）。</summary>
+    public void SaveConfig(string path, AppSettings? draft)
+    {
+        Normalize();
+        var node = (JsonObject)JsonNode.Parse(CurrentProfile.Length == 0 ? ToJson() : GlobalJson())!;
+        if (draft != null)
+        {
+            draft.Normalize();
+            var d = draft.ProfileJson();
+            if (d != ProfileJson()) node[DraftKey] = JsonNode.Parse(d);
+        }
+        WriteWithBackup(path, node.ToJsonString(Json), BackupDir(path), "config-");
+    }
+
+    /// <summary>config.json の未保存の控えを読む。全体の設定と現在のプロファイル名は confirmed のもの。
+    /// 控えが無い・読めない・保存済みの内容と同じなら null。</summary>
+    public static AppSettings? LoadDraft(string path, AppSettings confirmed)
+    {
+        try
+        {
+            if (!File.Exists(path) || (JsonNode.Parse(File.ReadAllText(path)) as JsonObject)?[DraftKey] is not JsonObject d) return null;
+            var s = d.Deserialize<AppSettings>(Json);
+            if (s == null) return null;
+            s.CopyGlobalsFrom(confirmed);
+            s.CurrentProfile = confirmed.CurrentProfile;
+            s.Normalize();
+            return s.ProfileJson() == confirmed.ProfileJson() ? null : s;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>控えを除いた内容（バックアップと比較には控えを含めない。控えの自動保存でバックアップが埋まらないように）。</summary>
+    private static string WithoutDraft(string json)
+    {
+        if (!json.Contains("\"" + DraftKey + "\"")) return json;
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject o || !o.Remove(DraftKey)) return json;
+            return o.ToJsonString(Json);
+        }
+        catch (JsonException) { return json; }
+    }
+
     private static JsonObject? ReadObject(string file, ref bool corrupted)
     {
         try { return JsonNode.Parse(File.ReadAllText(file)) as JsonObject ?? throw new JsonException("not-object"); }
@@ -292,7 +349,8 @@ public sealed class AppSettings
         {
             string old = "";
             try { old = File.ReadAllText(target); } catch (IOException) { }
-            if (old != json && old.Length > 0)
+            old = WithoutDraft(old);
+            if (old != WithoutDraft(json) && old.Length > 0)
             {
                 Directory.CreateDirectory(bdir);
                 var at = DateTime.Now;

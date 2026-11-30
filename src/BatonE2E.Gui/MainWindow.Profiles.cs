@@ -31,41 +31,39 @@ public partial class MainWindow
     private string BoxName() => ProfileStore.Clean(tbProfileName.Text);
 
     /// <summary>保存。入力欄の名前が現在のプロファイルと同じなら上書き、違う名前なら新しいプロファイルとして保存して以後それを使う
-    /// （同名の別プロファイルがあれば上書きしてよいか確認）。名前が空で最初から（なし）なら config.json へ。全体の設定も一緒に保存する。</summary>
+    /// （同名の別プロファイルがあれば上書きしてよいか確認）。名前が空ならエラー。</summary>
     private void OnProfileSave(object sender, RoutedEventArgs e)
     {
         ClearMarks();
         var name = BoxName();
-        if (name.Length == 0 && _curProfile.Length > 0) { ProfileError("gui.profile.err.empty"); return; }   // 名前を消して保存しようとした
-        if (name.Length > 0)
+        var nameIssue = ProfileStore.CheckName(name);   // 空の名前もここでエラーになる
+        if (nameIssue != null) { ProfileError(nameIssue.Key, nameIssue.Args); return; }
+        if (name != _curProfile && ProfileStore.Exists(App.ConfigPath, name)
+            && !ConfirmDialog.Ask(this, Loc.Get("gui.profile.confirm.overwrite", name), Loc.Get("gui.profile.title"), false))
         {
-            var nameIssue = ProfileStore.CheckName(name);
-            if (nameIssue != null) { ProfileError(nameIssue.Key, nameIssue.Args); return; }
-            if (name != _curProfile && ProfileStore.Exists(App.ConfigPath, name)
-                && !ConfirmDialog.Ask(this, Loc.Get("gui.profile.confirm.overwrite", name), Loc.Get("gui.profile.title"), false))
-            {
-                SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
-                return;
-            }
+            SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
+            return;
         }
         var prev = _curProfile;
         _curProfile = name;
-        OnSave(sender, e);
-        if (_set.CurrentProfile != name)   // 検査・確認・書き込みのどれかで保存されなかった
+        if (!SaveSettings())   // 検査・確認・書き込みのどれかで保存されなかった
         {
             _curProfile = prev;
             tbProfileName.Text = prev;
             return;
         }
         RefreshProfiles();
-        if (name.Length > 0) SetMsg(Loc.Get("gui.profile.saved", name) + (_engine != null ? "\n" + Loc.Get("gui.set.saved.running", DateTime.Now.ToString("HH:mm:ss")) : ""), Msg.Ok);
+        SetMsg(Loc.Get("gui.profile.saved", name) + (_engine != null ? "\n" + Loc.Get("gui.set.saved.running", DateTime.Now.ToString("HH:mm:ss")) : ""), Msg.Ok);
     }
+
+    /// <summary>画面に、保存済みの内容と違う中継・鏡の設定があるか。</summary>
+    private bool HasUnsavedChanges() => ReadUi(out _).ProfileJson() != _set.ProfileJson();
 
     /// <summary>未保存の変更を破棄して、いま選んでいるプロファイル（なければ config.json）を保存済みの内容で読み直す。</summary>
     private void OnProfileReload(object sender, RoutedEventArgs e)
     {
         ClearMarks();
-        if (ReadUi(out _).ToJson() != _set.ToJson()
+        if (HasUnsavedChanges()
             && !ConfirmDialog.Ask(this, Loc.Get("gui.profile.confirm.reload"), Loc.Get("gui.profile.title"), false))
         {
             SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
@@ -77,6 +75,7 @@ public partial class MainWindow
         _curProfile = p.CurrentProfile;
         tbProfileName.Text = _curProfile;
         LoadUi(p);
+        FlushDraft();   // 破棄した控えをすぐ消す
         UpdateSecBanner();
         UpdateSourceCard();
         SetMsg(Loc.Get("gui.profile.reloaded", CurrentProfileName), Msg.Ok);
@@ -90,7 +89,7 @@ public partial class MainWindow
         tbProfileName.Text = _curProfile;
         if (name == _curProfile) return;
         if (ProfileStore.CheckName(name) != null || !ProfileStore.Exists(App.ConfigPath, name)) { ProfileError("gui.profile.err.none", name); return; }
-        if (!skipConfirm && ReadUi(out _).ToJson() != _set.ToJson()
+        if (!skipConfirm && HasUnsavedChanges()
             && !ConfirmDialog.Ask(this, Loc.Get("gui.profile.confirm.discard", cur), Loc.Get("gui.profile.title"), false))
         {
             SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
@@ -99,17 +98,10 @@ public partial class MainWindow
         var p = ProfileStore.Load(App.ConfigPath, name, _set);
         if (p == null) { ProfileError("gui.profile.err.broken", name); return; }
         // 弱い設定のプロファイルを選んだだけで中継が弱くなるため、保存時と同じ確認を出す
-        var before = _set.SecurityWarnings();
-        var added = p.SecurityWarnings().Where(w => !before.Contains(w)).ToList();
-        if (added.Count > 0)
+        if (!ConfirmWeaker(p, "gui.sec.confirm"))
         {
-            var text = Loc.Get("gui.sec.confirm", string.Join("\n", added.Select(w => "・" + Loc.Get(w))));
-            if (!ConfirmDialog.Ask(this, text, Loc.Get("gui.sec.title"), true))
-            {
-                SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
-                return;
-            }
-            foreach (var w in added) AppLog.Warn(Loc.Get("gui.sec.log", Loc.Get(w)));
+            SetMsg(Loc.Get("gui.set.cancelled"), Msg.Warn);
+            return;
         }
         try { p.Save(App.ConfigPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -98,7 +98,15 @@ public partial class MainWindow : Window
         _statTimer.Start();
         _logTimer.Start();
 
-        LoadUi(_set);
+        // 前回の未保存の変更があれば、画面に復元する（画面を書き込む前に読む）
+        var draft = AppSettings.LoadDraft(App.ConfigPath, _set);
+        _draftTimer.Tick += (_, _) => FlushDraft();
+        LoadUi(draft ?? _set);
+        if (draft != null)
+        {
+            SetMsg(Loc.Get("gui.set.restored"), Msg.Warn);
+            AppLog.Info(Loc.Get("gui.set.restored"));
+        }
         UpdateSecBanner();
         RestoreUiState();
         ShowStoppedValues();
@@ -133,6 +141,7 @@ public partial class MainWindow : Window
             _engine = null;
             try { Task.Run(async () => await eng.DisposeAsync()).Wait(5000); } catch { /* 終了時の失敗は無視 */ }
         }
+        FlushDraft();
         SaveUiState();
         base.OnClosing(e);
     }
@@ -312,11 +321,14 @@ public partial class MainWindow : Window
     private async Task StartAsync()
     {
         tbError.Text = "";
-        var err = _set.Check();
+        // 画面の内容で開始する（未保存の変更も含む）
+        var ns = ReadUi(out var err);
+        err ??= ns.Check();
         if (err != null) { tbError.Text = IssueText(err); return; }
+        if (!ConfirmWeaker(ns, "gui.sec.confirm.start")) return;
 
         tbState.Text = Loc.Get("gui.state.starting");
-        var o = _set.ToEngineOptions();
+        var o = ns.ToEngineOptions();
         var eng = new RelayEngine(o);
         try { await eng.StartAsync(); }
         catch (Exception ex)
@@ -329,6 +341,13 @@ public partial class MainWindow : Window
             return;
         }
         _engine = eng;
+        _running = ns;
+        if (ns.ProfileJson() != _set.ProfileJson())
+        {
+            // プロファイルが無ければ、開始した内容を config.json に正式に保存する。プロファイルは上書きしない
+            if (_curProfile.Length == 0) SaveStarted(ns);
+            else AppLog.Info(Loc.Get("gui.log.started.unsaved"));
+        }
         _joinNotifier = new JoinNotifier();
         GraphReset();
         eng.Stats.ViewerJoined += OnViewerJoined;
@@ -350,8 +369,21 @@ public partial class MainWindow : Window
         UpdateSourceCard();
         btnStartStop.Content = Loc.Get("gui.btn.stop");
         AppLog.Info(Loc.Get("gui.log.started"));
-        foreach (var w in _set.SecurityWarnings()) AppLog.Warn(Loc.Get("gui.sec.log", Loc.Get(w)));
+        foreach (var w in ns.SecurityWarnings()) AppLog.Warn(Loc.Get("gui.sec.log", Loc.Get(w)));
+        UpdateSecBanner();
         UpdateStats();
+    }
+
+    private void SaveStarted(AppSettings ns)
+    {
+        try { ns.Save(App.ConfigPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetMsg(Loc.Get("gui.set.notsaved", ex.Message), Msg.Err);
+            return;
+        }
+        _set = ns;
+        UpdateDirty();
     }
 
     private async Task StopAsync()
@@ -362,7 +394,9 @@ public partial class MainWindow : Window
         if (eng != null) AppLog.Info(Loc.Get("gui.log.summary", eng.Stats.PeakViewers, eng.Stats.TotalViewers));
         if (eng != null) await eng.DisposeAsync();
         AppLog.Info(Loc.Get("gui.log.stopped"));
+        _running = null;
         ShowStoppedValues();
+        UpdateSecBanner();
         UpdateStats();
     }
 
@@ -375,10 +409,10 @@ public partial class MainWindow : Window
         UpdateSourceCard();
     }
 
-    /// <summary>「接続設定情報」の枠は、ミラーでは配信ソフト向けの行を隠す（視聴URLの行だけ残す。中継中は動作中のモード、停止中は設定のモード）。</summary>
+    /// <summary>「接続設定情報」の枠は、ミラーでは配信ソフト向けの行を隠す（視聴URLの行だけ残す。中継中は動作中のモード、停止中は画面で選んでいるモード）。</summary>
     private void UpdateSourceCard()
     {
-        var mirror = _engine?.Options.IsMirror ?? _set.IsMirror;
+        var mirror = _engine?.Options.IsMirror ?? rbModeMirror.IsChecked == true;
         var urlRow = Grid.GetRow(_vViewUrl);
         foreach (UIElement ch in gSource.Children)
             if (Grid.GetRow(ch) != urlRow) ch.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;
