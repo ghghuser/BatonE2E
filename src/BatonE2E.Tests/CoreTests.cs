@@ -35,6 +35,11 @@ internal static class CoreTests
             var keys = File.ReadAllLines(iniPath).Where(l => l.Length > 0 && l[0] != ';' && l.Contains('='))
                 .Select(l => l[..l.IndexOf('=')].Trim()).ToList();
             T.Check("ja.ini: キー重複なし", keys.Count == keys.Distinct().Count());
+            foreach (var f in new[] { iniPath, Path.Combine(Path.GetDirectoryName(iniPath) ?? ".", "en.ini") })
+            {
+                var orphan = File.ReadAllLines(f).Where(l => l.Trim().Length > 0 && l[0] != ';' && l[0] != '#' && l[0] != '[' && !l.Contains('=')).ToList();
+                T.Check($"{Path.GetFileName(f)}: キーの無い行がない（改行は \\n で書く。そのままの改行は表示されない）", orphan.Count == 0);
+            }
         }
         else T.Check("ja.ini: ファイルが見つかる", false);
 
