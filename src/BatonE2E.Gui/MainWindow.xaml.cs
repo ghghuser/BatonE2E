@@ -21,8 +21,12 @@ public partial class MainWindow : Window
 {
     private const int MaxLogLines = 5000;
 
-    /// <summary>ログの開閉ボタンの文字。閉じていれば「ログ ▶」（右へ開く）、開いていれば「ログ ◀」（しまう）。</summary>
-    private void UpdateLogToggle() => tglLog.Content = Loc.Get("gui.tab.log") + (tglLog.IsChecked == true ? "  ◀" : "  ▶");
+    /// <summary>ログの開閉ボタンの文字。閉じていれば「ログ »」（右へ開く）、開いていれば「« ログ」（しまう）。</summary>
+    private void UpdateLogToggle()
+    {
+        var label = Loc.Get("gui.tab.log");
+        tglLog.Content = tglLog.IsChecked == true ? "« " + label : label + " »";
+    }
 
     private AppSettings _set;
     /// <summary>いま使っているプロファイル名（保存時に config.json へ記録）。</summary>

@@ -115,11 +115,11 @@ public partial class MainWindow
         // ===== 鏡タブ（別のBatonE2Eから受けて中継する設定） =====
         UseForm(gMirror, 2);
         Group("gui.grp.mirror");
-        rbModeRelay = Choice(Loc.Get("gui.mode.relay"), "mode");
-        rbModeMirror = Choice(Loc.Get("gui.mode.mirror"), "mode");
+        rbModeRelay = Segment(Loc.Get("gui.mode.relay"), "mode");
+        rbModeMirror = Segment(Loc.Get("gui.mode.mirror"), "mode");
         rbModeRelay.Checked += (_, _) => ApplyModeEnabled();
         rbModeMirror.Checked += (_, _) => ApplyModeEnabled();
-        Row("gui.set.mode", HPanel(rbModeRelay, rbModeMirror), "gui.tip.mode", "Mode");
+        Row("gui.set.mode", Segmented(rbModeRelay, rbModeMirror), "gui.tip.mode", "Mode");
         tbUpstream = Txt(420);
         Row("gui.set.upstream", tbUpstream, "gui.tip.upstream", "UpstreamUrl");
         tbMirrorNo = Txt(60);
@@ -385,6 +385,23 @@ public partial class MainWindow
         var r = new RadioButton { Content = text, GroupName = group, Style = (Style)FindResource("ChoiceButton") };
         r.Checked += (_, _) => UpdateDirty();
         return r;
+    }
+
+    /// <summary>セグメントボタンの1区画。<see cref="Segmented"/> で並べる。</summary>
+    private RadioButton Segment(string text, string group)
+    {
+        var r = Choice(text, group);
+        r.Style = (Style)FindResource("SegmentButton");
+        return r;
+    }
+
+    /// <summary>区画を1つの枠にまとめる。</summary>
+    private static Border Segmented(params RadioButton[] items)
+    {
+        var b = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5), Padding = new Thickness(1), Child = HPanel(items) };
+        b.SetResourceReference(Border.BackgroundProperty, "InputBrush");
+        b.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        return b;
     }
 
     private CheckBox Check(string text)
