@@ -4,6 +4,9 @@ namespace BatonE2E.Core.Engine;
 
 public enum SourceTlsMode { Auto, Off, On }
 
+/// <summary>視聴ページがミラーへ接続してよい範囲。Listed=登録ミラーだけ／Any=URLで指定されたミラーも利用者の確認のうえ許可。</summary>
+public enum MirrorPolicy { Listed, Any }
+
 public sealed class EngineOptions
 {
     public int SourcePort { get; set; } = 8000;
@@ -41,6 +44,12 @@ public sealed class EngineOptions
     public bool IsMirror => !string.IsNullOrWhiteSpace(UpstreamUrl);
     /// <summary>同じ元に対して複数のミラーを置くときの番号（1〜99）。視聴パス（上流のパス+_mirror-番号）と題名（(鏡番号)）に付く。</summary>
     public int MirrorNumber { get; set; } = 1;
+    /// <summary>ミラーでも視聴ページを配信する（既定はオフ）。</summary>
+    public bool MirrorServePage { get; set; }
+    /// <summary>元: 登録ミラーの視聴ページURL（1要素1件）。接続先は MirrorUrl.ParseList で作る。</summary>
+    public List<string> AllowedMirrors { get; set; } = new();
+    /// <summary>元: ミラーの許可の範囲。</summary>
+    public MirrorPolicy MirrorPolicy { get; set; } = MirrorPolicy.Listed;
     /// <summary>ミラーが上流へ再接続するときの最初の待ち時間（以後は倍々、最大60秒）。</summary>
     public int UpstreamRetryMs { get; set; } = 2000;
 
@@ -73,6 +82,9 @@ public sealed class EngineOptions
             // ミラーの視聴パスは利用者が決められない（どの配信のミラーかがURLで分かり、元のURLと取り違えない）
             MirrorNumber = Math.Clamp(MirrorNumber, 1, 99);
             ViewPath = MirrorUrl.MirrorViewPath(UpstreamUrl, MirrorNumber);
+            // 登録ミラー一覧と許可の範囲は元の設定。ミラーでは使わない
+            AllowedMirrors = new List<string>();
+            MirrorPolicy = MirrorPolicy.Listed;
         }
         else
         {
@@ -84,6 +96,10 @@ public sealed class EngineOptions
             }
             if (string.IsNullOrEmpty(SourcePassword)) throw new E2eCryptoException("empty-source-password");
             if (string.IsNullOrEmpty(ViewPassword)) throw new E2eCryptoException("empty-view-password");
+            MirrorServePage = false;   // ミラー専用の設定
+            var mirrors = MirrorUrl.ParseList(AllowedMirrors);
+            if (mirrors.BadLine != null) throw new E2eCryptoException("bad-mirror-url: " + mirrors.BadLine);
+            if (mirrors.Uris.Count > MirrorUrl.MaxListed) throw new E2eCryptoException("too-many-mirrors");
         }
         ViewPath = NormalizeViewPath(ViewPath);
         Access.MaxConnPerClient = Math.Clamp(Access.MaxConnPerClient, 0, 1000);

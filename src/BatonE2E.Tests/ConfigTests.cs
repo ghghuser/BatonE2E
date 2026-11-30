@@ -51,6 +51,34 @@ internal static class ConfigTests
             T.Check("ミラー設定: 上流URLが空・不正なら保存不可", new AppSettings { Mode = "mirror" }.Check()?.Key == "gui.err.upstream"
                 && new AppSettings { Mode = "mirror", UpstreamUrl = "ftp://x" }.Check()?.Field == "UpstreamUrl");
             T.Check("ミラー設定: 自分自身を指すURLは保存不可", new AppSettings { Mode = "mirror", UpstreamUrl = "http://127.0.0.1:8080/", ViewPort = 8080 }.Check()?.Key == "gui.err.upstreamself");
+            var md = new AppSettings();
+            T.Check("ミラー対策の設定: 既定はページ配信オフ・一覧は空・登録ミラーだけ許可", !md.MirrorServePage && md.AllowedMirrors == "" && md.MirrorPolicy == "listed");
+            var mn = new AppSettings { MirrorPolicy = "???", AllowedMirrors = null! };
+            mn.Normalize();
+            T.Check("ミラー対策の設定: 不正な許可の値は「登録だけ」に戻る", mn.MirrorPolicy == "listed" && mn.AllowedMirrors == "");
+            var ml = MirrorUrl.ParseList(new[] { "# memo", "", " https://m1.example/live_mirror-1 ", "https://m1.example/live_mirror-1/", "ws://10.0.0.2:9000/x" });
+            T.Check("登録ミラー一覧: 空行とコメントを無視し、重複をまとめて接続先にする", ml.BadLine == null
+                && ml.Uris.Select(u => u.AbsoluteUri).SequenceEqual(new[] { "wss://m1.example/live_mirror-1/ws", "ws://10.0.0.2:9000/x/ws" }));
+            var mb = new AppSettings { AllowedMirrors = "https://ok.example/a\r\nftp://x" }.Check();
+            T.Check("登録ミラー一覧: 不正な行は行番号付きで保存不可", mb?.Key == "gui.err.mirrorlist" && mb.Field == "AllowedMirrors" && mb.Args[0].ToString()!.StartsWith("2:"));
+            string Many(int n) => string.Join("\n", Enumerable.Range(1, n).Select(i => $"https://m{i}.example/x"));
+            T.Check("登録ミラー一覧: 20件までは保存でき、21件は不可", new AppSettings { AllowedMirrors = Many(20) }.Check() == null
+                && new AppSettings { AllowedMirrors = Many(21) }.Check()?.Key == "gui.err.mirrormany");
+            T.Check("登録ミラー一覧: ミラー側では検査しない", new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/x", ViewPort = 9000, AllowedMirrors = "ftp://x" }.Check() == null);
+            T.Check("ミラー対策の警告: 元の「誰でも」とミラーのページ配信は警告し、使わない側の設定では出ない",
+                new AppSettings { MirrorPolicy = "any" }.SecurityWarnings().SequenceEqual(new[] { "gui.sec.anymirror" })
+                && new AppSettings { Mode = "mirror", MirrorServePage = true }.SecurityWarnings().SequenceEqual(new[] { "gui.sec.mirrorpage" })
+                && new AppSettings { MirrorServePage = true }.SecurityWarnings().Count == 0
+                && new AppSettings { Mode = "mirror", MirrorPolicy = "any" }.SecurityWarnings().Count == 0);
+            var src = new AppSettings { AllowedMirrors = "https://m.example/x", MirrorPolicy = "any", MirrorServePage = true, ViewPassword = "abcdefgh", SourcePassword = "src-secret" }.ToEngineOptions();
+            src.Validate();
+            src.Validate();
+            T.Check("ミラー対策の設定: 元のエンジン設定へ一覧と許可が渡り、ページ配信は無効（検査を2回しても変わらない）",
+                src.AllowedMirrors.SequenceEqual(new[] { "https://m.example/x" }) && src.MirrorPolicy == MirrorPolicy.Any && !src.MirrorServePage);
+            var dst = new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/x", ViewPort = 9000, MirrorServePage = true, AllowedMirrors = "https://m.example/x", MirrorPolicy = "any" }.ToEngineOptions();
+            dst.Validate();
+            T.Check("ミラー対策の設定: ミラーのエンジン設定はページ配信を引き継ぎ、元の一覧と許可は使わない",
+                dst.MirrorServePage && dst.AllowedMirrors.Count == 0 && dst.MirrorPolicy == MirrorPolicy.Listed);
             T.Check("テーマ: 既定はauto、不正な値はautoに戻る。light/darkはそのまま", new AppSettings().Theme == "auto" && NormTheme("blue") == "auto" && NormTheme("light") == "light" && NormTheme("dark") == "dark");
             var pq = Path.Combine(dir, "snd.json");
             new AppSettings { NotifySoundEnabled = false, Theme = "dark" }.Save(pq);

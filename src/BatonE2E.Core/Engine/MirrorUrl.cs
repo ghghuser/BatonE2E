@@ -3,6 +3,27 @@ namespace BatonE2E.Core.Engine;
 /// <summary>ミラーの上流（元のBatonE2E）の指定。視聴ページのURLから、WebSocketの接続先を作る。</summary>
 public static class MirrorUrl
 {
+    /// <summary>登録ミラーの上限件数。</summary>
+    public const int MaxListed = 20;
+
+    /// <summary>登録ミラー一覧（1行1件）を読む。空行と # で始まる行は無視し、重複は1件にまとめる。
+    /// 不正な行があれば BadLine に「行番号: 内容」（最初の1件）。</summary>
+    public static (List<Uri> Uris, string? BadLine) ParseList(IEnumerable<string> lines)
+    {
+        var uris = new List<Uri>();
+        var no = 0;
+        foreach (var line in lines)
+        {
+            no++;
+            var t = (line ?? "").Trim();
+            if (t.Length == 0 || t[0] == '#') continue;
+            var u = ToWebSocketUri(t);
+            if (u == null) return (uris, $"{no}: {(t.Length > 80 ? t[..80] + "…" : t)}");
+            if (!uris.Any(x => x.AbsoluteUri == u.AbsoluteUri)) uris.Add(u);
+        }
+        return (uris, null);
+    }
+
     /// <summary>視聴ページのURL（http / https / ws / wss）から、上流のWebSocket接続先（…/ws）を作る。不正なら null。</summary>
     public static Uri? ToWebSocketUri(string? text)
     {

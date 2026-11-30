@@ -18,6 +18,12 @@ public sealed class AppSettings
     public bool IsMirror => Mode == "mirror";
     /// <summary>同じ元に複数のミラーを置くときの番号（1〜99）。</summary>
     public int MirrorNumber { get; set; } = 1;
+    /// <summary>ミラーでも視聴ページを配信する（ミラーの設定。既定はオフ＝暗号文のWebSocketだけ）。ミラーの運営者が悪意を持つとページを改ざんできる。</summary>
+    public bool MirrorServePage { get; set; }
+    /// <summary>登録ミラーの一覧（元の設定。1行1件の視聴ページURL。空行と # で始まる行は無視）。</summary>
+    public string AllowedMirrors { get; set; } = "";
+    /// <summary>ミラーの許可（元の設定）。listed=登録ミラーだけ（既定）／any=URLで指定されたミラーも確認のうえ許可。</summary>
+    public string MirrorPolicy { get; set; } = "listed";
     public int SourcePort { get; set; } = 8000;
     /// <summary>sourceの待ち受けアドレス。127.0.0.1以外は外部公開（TLS必須・強いパスワード必須）。</summary>
     public string SourceBind { get; set; } = "127.0.0.1";
@@ -84,6 +90,8 @@ public sealed class AppSettings
         MirrorNumber = Math.Clamp(MirrorNumber, 1, 99);
         UpstreamUrl = (UpstreamUrl ?? "").Trim();
         if (UpstreamUrl.Length > 2048) UpstreamUrl = "";
+        AllowedMirrors ??= "";
+        MirrorPolicy = MirrorPolicy == "any" ? "any" : "listed";
         if (SourcePort is < 1 or > 65535) SourcePort = 8000;
         SourceBind = System.Net.IPAddress.TryParse((SourceBind ?? "").Trim(), out var bindIp) ? bindIp.ToString() : "127.0.0.1";
         if (ViewPort is < 1 or > 65535) ViewPort = 8080;
@@ -134,6 +142,9 @@ public sealed class AppSettings
                 if (SourcePassword.Length is > 0 and < EngineOptions.MinExternalSourcePasswordLength)
                     return Mk("gui.err.bindpass", "SourcePassword", EngineOptions.MinExternalSourcePasswordLength);
             }
+            var mirrors = MirrorUrl.ParseList(AllowedMirrorLines());
+            if (mirrors.BadLine != null) return Mk("gui.err.mirrorlist", "AllowedMirrors", mirrors.BadLine);
+            if (mirrors.Uris.Count > MirrorUrl.MaxListed) return Mk("gui.err.mirrormany", "AllowedMirrors", MirrorUrl.MaxListed);
         }
         if (NotifySound.Length > 0 && !SoundExtensions.Contains(Path.GetExtension(NotifySound).ToLowerInvariant()))
             return Mk("gui.err.soundext", "NotifySound");
@@ -143,6 +154,8 @@ public sealed class AppSettings
     }
 
     public List<string> DenyRuleLines() => (DenyRules ?? "").Replace("\r", "").Split('\n').ToList();
+
+    public List<string> AllowedMirrorLines() => (AllowedMirrors ?? "").Replace("\r", "").Split('\n').ToList();
 
     /// <summary>セキュリティを下げる設定の一覧（Langの gui.sec.* のキー）。変更時は必ず警告する。</summary>
     public List<string> SecurityWarnings()
@@ -155,7 +168,9 @@ public sealed class AppSettings
             if (IsWeakViewPassword) w.Add("gui.sec.weakview");
             if (SourcePassword.Length is > 0 and < 8) w.Add("gui.sec.weaksrc");
             if (!EngineOptions.IsLoopbackBind(SourceBind)) w.Add("gui.sec.extbind");
+            if (MirrorPolicy == "any") w.Add("gui.sec.anymirror");
         }
+        else if (MirrorServePage) w.Add("gui.sec.mirrorpage");
         if (MaxConnPerClient == 0) w.Add("gui.sec.noconnlimit");
         if (RateMaxRequests == 0 || RateWindowSec == 0 || RateBanSec == 0) w.Add("gui.sec.norate");
         if (!UseProxyHeader) w.Add("gui.sec.noproxy");
@@ -330,6 +345,9 @@ public sealed class AppSettings
             SourceTls = Enum.Parse<SourceTlsMode>(SourceTls, true),
             UpstreamUrl = IsMirror ? UpstreamUrl : "",
             MirrorNumber = MirrorNumber,
+            MirrorServePage = IsMirror && MirrorServePage,
+            AllowedMirrors = IsMirror ? new List<string>() : AllowedMirrorLines(),
+            MirrorPolicy = !IsMirror && MirrorPolicy == "any" ? Engine.MirrorPolicy.Any : Engine.MirrorPolicy.Listed,
             SourcePassword = IsMirror ? "" : SourcePassword.Length > 0 ? SourcePassword : PassphraseGenerator.Generate(4, 4),
             ViewPassword = IsMirror ? "" : ViewPassword.Length > 0 ? ViewPassword : PassphraseGenerator.Generate(),
         };

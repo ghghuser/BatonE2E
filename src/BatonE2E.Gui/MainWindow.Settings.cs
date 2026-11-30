@@ -459,6 +459,10 @@ public partial class MainWindow
             MirrorNumber = Num(tbMirrorNo, "MirrorNumber", "gui.set.mirrorno", 1, 99),
             Mode = rbModeMirror.IsChecked == true ? "mirror" : "relay",
             UpstreamUrl = tbUpstream.Text,
+            // 画面の欄はまだ無いので、読み込んだ値を保つ（欄を作るときに置き換える）
+            MirrorServePage = _set?.MirrorServePage ?? false,
+            AllowedMirrors = _set?.AllowedMirrors ?? "",
+            MirrorPolicy = _set?.MirrorPolicy ?? "listed",
             SourceBind = tbSrcBind.Text,
             SourcePort = Num(tbSrcPort, "SourcePort", "gui.set.srcport", 1, 65535),
             ViewPort = Num(tbViewPort, "ViewPort", "gui.set.viewport", 1, 65535),
