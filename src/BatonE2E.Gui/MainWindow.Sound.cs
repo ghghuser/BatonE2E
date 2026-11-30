@@ -17,15 +17,27 @@ public partial class MainWindow
     private string? _soundWarnedFor;
 
     /// <summary>別スレッドから呼ばれるため、画面スレッドへ渡してから判定・再生する。</summary>
-    private void OnViewerJoined(string remote)
+    private void OnViewerJoined(string remote, int viewers)
     {
         Dispatcher.BeginInvoke(() =>
         {
+            if (_joinNotifier == null) return;
+            // 音がオフでも判定は行う（「最初の一人」が過ぎたことを覚えるため）
+            var notify = _joinNotifier.ShouldNotify(remote, DateTime.Now, viewers, _set.NotifyMode);
             var path = _set.NotifySound;
-            if (!_set.NotifySoundEnabled || path.Length == 0 || _joinNotifier == null) return;
-            if (!_joinNotifier.ShouldNotify(remote, DateTime.Now)) return;
-            PlaySound(path);
+            if (notify && _set.NotifySoundEnabled && path.Length > 0) PlaySound(path);
         });
+    }
+
+    /// <summary>ステータス画面の🔔／🔕。設定タブの「視聴者が接続したら音で知らせる」と同じものを切り替える。</summary>
+    private void UpdateBell()
+    {
+        if (btnBell == null || chkSoundOn == null) return;
+        var on = chkSoundOn.IsChecked == true;
+        btnBell.Content = on ? "🔔" : "🔕";
+        var tip = Loc.Get(on ? "gui.bell.on" : "gui.bell.off");
+        if (on && tbSound.Text.Trim().Length == 0) tip += "\n" + Loc.Get("gui.bell.nofile");
+        btnBell.ToolTip = tip;
     }
 
     private static string FullSoundPath(string path) => Path.IsPathRooted(path) ? path : Path.Combine(AppContext.BaseDirectory, path);

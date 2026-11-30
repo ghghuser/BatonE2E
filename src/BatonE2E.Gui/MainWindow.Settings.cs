@@ -24,11 +24,13 @@ public partial class MainWindow
     private ComboBox cbLang = null!;
     private TextBox tbMirrorNo = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
     private TextBlock tbMirrorPreview = null!;
+    private Border _notifyModeBox = null!;
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
     private int _curTab;            // その番号（1=中継 2=鏡 3=設定）
     private CheckBox chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
+    private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
     private TextBox tbSound = null!, tbUpstream = null!;
     private RadioButton rbModeRelay = null!, rbModeMirror = null!;
     private Button btnGenSrc = null!, btnGenView = null!, btnProfileSave = null!, btnProfileDelete = null!;
@@ -166,7 +168,13 @@ public partial class MainWindow
         chkSoundOn.Checked += (_, _) => ApplySoundEnabled();
         chkSoundOn.Unchecked += (_, _) => ApplySoundEnabled();
         Row("", chkSoundOn, "gui.tip.soundon");
+        rbNotifyEvery = Segment(Loc.Get("gui.notify.every"), "notify");
+        rbNotifyZero = Segment(Loc.Get("gui.notify.fromzero"), "notify");
+        rbNotifyFirst = Segment(Loc.Get("gui.notify.first"), "notify");
+        _notifyModeBox = Segmented(rbNotifyEvery, rbNotifyZero, rbNotifyFirst);
+        Row("gui.set.notifymode", _notifyModeBox, "gui.tip.notifymode");
         tbSound = Txt(300);
+        tbSound.TextChanged += (_, _) => UpdateBell();
         btnBrowseSound = new Button { Content = Loc.Get("gui.sound.browse"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnBrowseSound.Click += (_, _) => OnBrowseSound();
         btnTestSound = new Button { Content = Loc.Get("gui.sound.test"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
@@ -210,6 +218,8 @@ public partial class MainWindow
         tbSound.IsEnabled = on;
         btnBrowseSound.IsEnabled = on;
         btnTestSound.IsEnabled = on;
+        if (_notifyModeBox != null) _notifyModeBox.IsEnabled = on;
+        UpdateBell();
     }
 
     private void SelectTab(int i) => (i switch { 1 => rbRelay, 2 => rbMirror, 3 => rbSystem, _ => rbMain }).IsChecked = true;
@@ -455,6 +465,9 @@ public partial class MainWindow
         chkTray.IsChecked = s.MinimizeToTray;
         tbSound.Text = s.NotifySound;
         chkSoundOn.IsChecked = s.NotifySoundEnabled;
+        rbNotifyEvery.IsChecked = s.NotifyMode == JoinNotifier.Every;
+        rbNotifyZero.IsChecked = s.NotifyMode == JoinNotifier.FromZero;
+        rbNotifyFirst.IsChecked = s.NotifyMode == JoinNotifier.FirstOnly;
         ApplySoundEnabled();
         _loading = false;
         UpdateDirty();
@@ -501,6 +514,7 @@ public partial class MainWindow
             MinimizeToTray = chkTray.IsChecked == true,
             NotifySound = tbSound.Text,
             NotifySoundEnabled = chkSoundOn.IsChecked == true,
+            NotifyMode = rbNotifyFirst.IsChecked == true ? JoinNotifier.FirstOnly : rbNotifyZero.IsChecked == true ? JoinNotifier.FromZero : JoinNotifier.Every,
             CurrentProfile = _curProfile,
             Theme = cbTheme.SelectedIndex switch { 1 => "light", 2 => "dark", _ => "auto" },
         };

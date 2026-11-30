@@ -12,6 +12,8 @@ public sealed class ViewerConnection
     public byte[] Confirm { get; }
     public string Remote { get; }
     public string? KickReason { get; private set; }
+    /// <summary>この視聴者を受け付けた直後の視聴者数（1なら、0人の状態から来た）。</summary>
+    public int CountAtJoin { get; internal set; }
     public bool Kicked => _kicked;
     public ChannelReader<byte[]> Reader => _q.Reader;
 

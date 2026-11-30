@@ -72,6 +72,7 @@ public sealed class StreamHub
                 v = new ViewerConnection(h.ToJson(), _enc.ConfirmationFrame(), remote, queueSize);
             }
             _viewers.Add(v);
+            v.CountAtJoin = _viewers.Count;
             return v;
         }
     }

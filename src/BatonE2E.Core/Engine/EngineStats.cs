@@ -44,14 +44,14 @@ public sealed class EngineStats
     internal void AddBytesIn(int n) => Interlocked.Add(ref _bytesIn, n);
     internal void AddBytesOut(int n) => Interlocked.Add(ref _bytesOut, n);
 
-    /// <summary>視聴者の接続が確立したとき（引数は接続元）。別スレッドから呼ばれる。パスワードの正否はサーバーには分からない。</summary>
-    public event Action<string>? ViewerJoined;
+    /// <summary>視聴者の接続が確立したとき（引数は接続元と、受け付けた直後の視聴者数）。別スレッドから呼ばれる。パスワードの正否はサーバーには分からない。</summary>
+    public event Action<string, int>? ViewerJoined;
     internal void RaiseViewerJoined(string remote, int current)
     {
         Interlocked.Increment(ref _totalViewers);
         int p;
         while (current > (p = Volatile.Read(ref _peakViewers)) && Interlocked.CompareExchange(ref _peakViewers, current, p) != p) { }
-        try { ViewerJoined?.Invoke(remote); }
+        try { ViewerJoined?.Invoke(remote, current); }
         catch (Exception) { /* 通知側の失敗で配信を止めない */ }
     }
 

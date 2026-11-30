@@ -4,6 +4,14 @@ namespace BatonE2E.Core.Engine;
 /// 同じ接続元は <see cref="PerClient"/> に1回、全体でも <see cref="Global"/> に1回まで。</summary>
 public sealed class JoinNotifier
 {
+    /// <summary>知らせるタイミング: 人が増えるたび。</summary>
+    public const string Every = "every";
+    /// <summary>知らせるタイミング: 0人から1人になるたび。</summary>
+    public const string FromZero = "fromzero";
+    /// <summary>知らせるタイミング: 最初の1人のみ（この通知器を作ってから1回＝中継の開始ごとに1回）。</summary>
+    public const string FirstOnly = "first";
+
+    private bool _seenAny;
     public static readonly TimeSpan PerClient = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan Global = TimeSpan.FromSeconds(3);
     private const int MaxTracked = 1000;
@@ -12,7 +20,25 @@ public sealed class JoinNotifier
     private DateTime _lastAny = DateTime.MinValue;
     private readonly object _lock = new();
 
-    /// <summary>今、通知してよければ true（その場合は記録も更新する）。</summary>
+    /// <summary>接続1件について、設定されたタイミング（<paramref name="mode"/>）で通知してよければ true。
+    /// 音がオフの間も呼ぶこと（「最初の1人」が過ぎたことを覚えるため）。</summary>
+    public bool ShouldNotify(string remote, DateTime now, int viewers, string mode)
+    {
+        bool first;
+        lock (_lock)
+        {
+            first = !_seenAny;
+            _seenAny = true;
+        }
+        return mode switch
+        {
+            FirstOnly => first,
+            FromZero => viewers == 1 && ShouldNotify(remote, now),
+            _ => ShouldNotify(remote, now),
+        };
+    }
+
+    /// <summary>頻度の制限だけを見て、今、通知してよければ true（その場合は記録も更新する）。</summary>
     public bool ShouldNotify(string remote, DateTime now)
     {
         lock (_lock)

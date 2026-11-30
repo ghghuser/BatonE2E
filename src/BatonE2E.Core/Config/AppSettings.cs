@@ -48,6 +48,8 @@ public sealed class AppSettings
     public string NotifySound { get; set; } = "";
     /// <summary>接続通知音を鳴らすか（音のファイル指定とは別に、いつでも切れる）。</summary>
     public bool NotifySoundEnabled { get; set; } = true;
+    /// <summary>通知音を鳴らすタイミング（全体の設定）。every=人が増えるたび／fromzero=0から1のたび／first=最初の1人のみ。</summary>
+    public string NotifyMode { get; set; } = JoinNotifier.Every;
     /// <summary>画面の配色。auto=OSに合わせる / light / dark。</summary>
     public string Theme { get; set; } = "auto";
     /// <summary>いま使っているプロファイルの名前（全体の設定。config.json に保存）。空なら保存時に「既定」。</summary>
@@ -110,6 +112,7 @@ public sealed class AppSettings
         RateMaxRequests = Math.Clamp(RateMaxRequests, 0, 100000);
         RateBanSec = Math.Clamp(RateBanSec, 0, 86400);
         CurrentProfile = ProfileStore.CheckName(CurrentProfile) == null ? ProfileStore.Clean(CurrentProfile) : "";
+        if (NotifyMode != JoinNotifier.FromZero && NotifyMode != JoinNotifier.FirstOnly) NotifyMode = JoinNotifier.Every;
         NotifySound = (NotifySound ?? "").Trim();
         if (NotifySound.Length > 260) NotifySound = "";
         DenyRules ??= "";
@@ -179,7 +182,7 @@ public sealed class AppSettings
 
     /// <summary>全体の設定として config.json に保存する項目（これ以外は profiles/名前.json に保存）。</summary>
     internal static readonly string[] GlobalKeys =
-        { nameof(Language), nameof(Theme), nameof(LogToFile), nameof(MinimizeToTray), nameof(NotifySound), nameof(NotifySoundEnabled), nameof(CurrentProfile) };
+        { nameof(Language), nameof(Theme), nameof(LogToFile), nameof(MinimizeToTray), nameof(NotifySound), nameof(NotifySoundEnabled), nameof(NotifyMode), nameof(CurrentProfile) };
 
     private JsonObject ToNode() => (JsonObject)JsonSerializer.SerializeToNode(this, Json)!;
 
@@ -191,6 +194,7 @@ public sealed class AppSettings
         MinimizeToTray = other.MinimizeToTray;
         NotifySound = other.NotifySound;
         NotifySoundEnabled = other.NotifySoundEnabled;
+        NotifyMode = other.NotifyMode;
         Theme = other.Theme;
     }
 

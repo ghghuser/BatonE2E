@@ -49,7 +49,10 @@
               <TextBlock x:Name="tbSecWarn" Margin="0,6,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
               <TextBlock x:Name="tbError" Margin="0,6,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
             </StackPanel>
-            <Button x:Name="btnStartStop" Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top" MinWidth="150"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+              <Button x:Name="btnBell" Margin="0,0,8,0" Padding="10,5" FontSize="17" FontFamily="Segoe UI Emoji, Segoe UI Symbol"/>
+              <Button x:Name="btnStartStop" Style="{StaticResource PrimaryButton}" VerticalAlignment="Stretch" MinWidth="150"/>
+            </StackPanel>
           </Grid>
         </Border>
 

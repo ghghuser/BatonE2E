@@ -21,6 +21,20 @@ internal static class NotifyTests
         for (var i = 0; i < 3000; i++) { t = t.AddSeconds(4); okAll &= big.ShouldNotify("host" + i, t); }
         T.Check("通知音: 接続元が大量でも記録が膨らまず動き続ける", okAll);
 
+        var every = new JoinNotifier();
+        T.Check("通知のタイミング: 人が増えるたび", every.ShouldNotify("a", t0, 1, JoinNotifier.Every) && every.ShouldNotify("b", t0.AddSeconds(4), 2, JoinNotifier.Every));
+        var zero = new JoinNotifier();
+        T.Check("通知のタイミング: 0から1のたび（2人目以降は鳴らさない）", zero.ShouldNotify("a", t0, 1, JoinNotifier.FromZero)
+            && !zero.ShouldNotify("b", t0.AddSeconds(4), 2, JoinNotifier.FromZero) && zero.ShouldNotify("c", t0.AddSeconds(8), 1, JoinNotifier.FromZero));
+        T.Check("通知のタイミング: 0から1でも、同じ接続元の60秒以内の再接続は鳴らさない", !zero.ShouldNotify("a", t0.AddSeconds(20), 1, JoinNotifier.FromZero));
+        var one = new JoinNotifier();
+        T.Check("通知のタイミング: 最初の一人のみ（全員いなくなった後も鳴らさない）", one.ShouldNotify("a", t0, 1, JoinNotifier.FirstOnly)
+            && !one.ShouldNotify("b", t0.AddSeconds(100), 1, JoinNotifier.FirstOnly) && !one.ShouldNotify("c", t0.AddSeconds(200), 2, JoinNotifier.FirstOnly));
+        var nm = new AppSettings { NotifyMode = "???" };
+        nm.Normalize();
+        T.Check("通知のタイミング: 既定は人が増えるたび。不正な値は戻し、全体の設定として扱う", nm.NotifyMode == JoinNotifier.Every
+            && new AppSettings().NotifyMode == JoinNotifier.Every && !new AppSettings { NotifyMode = JoinNotifier.FirstOnly }.ProfileJson().Contains("NotifyMode"));
+
         T.Check("通知音: 設定の既定は空（鳴らさない）", new AppSettings().NotifySound == "" && new AppSettings().Check() == null);
         T.Check("通知音: wav/mp3/wmaは許可（大文字も可）", new[] { "a.wav", @"C:\x\b.MP3", "c.wma" }.All(f => new AppSettings { NotifySound = f }.Check() == null));
         var bad = new AppSettings { NotifySound = "evil.exe" }.Check();

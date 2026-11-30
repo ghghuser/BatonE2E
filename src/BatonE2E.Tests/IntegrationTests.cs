@@ -73,7 +73,7 @@ internal static class IntegrationTests
         await using var eng = new RelayEngine(o);
         await eng.StartAsync();
         var joined = 0;
-        eng.Stats.ViewerJoined += _ => Interlocked.Increment(ref joined);
+        eng.Stats.ViewerJoined += (_, _) => Interlocked.Increment(ref joined);
 
         var v = new Viewer();
         var vtask = Task.Run(() => v.RunAsync(o.ViewPort, ViewPw));
