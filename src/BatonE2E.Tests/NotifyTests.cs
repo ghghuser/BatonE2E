@@ -12,8 +12,8 @@ internal static class NotifyTests
         T.Check("通知音: 最初の接続は鳴らす", n.ShouldNotify("1.1.1.1", t0));
         T.Check("通知音: 全体で3秒以内の接続は鳴らさない", !n.ShouldNotify("2.2.2.2", t0.AddSeconds(2)));
         T.Check("通知音: 3秒たてば別の接続元は鳴らす", n.ShouldNotify("2.2.2.2", t0.AddSeconds(4)));
-        T.Check("通知音: 同じ接続元は60秒以内は鳴らさない（再接続の連打対策）", !n.ShouldNotify("1.1.1.1", t0.AddSeconds(30)));
-        T.Check("通知音: 同じ接続元も60秒たてば鳴らす", n.ShouldNotify("1.1.1.1", t0.AddSeconds(65)));
+        T.Check("通知音: 同じ接続元は30秒以内は鳴らさない（再接続の連打対策）", !n.ShouldNotify("1.1.1.1", t0.AddSeconds(20)));
+        T.Check("通知音: 同じ接続元も30秒たてば鳴らす", n.ShouldNotify("1.1.1.1", t0.AddSeconds(65)));
 
         var big = new JoinNotifier();
         var t = t0;
@@ -26,7 +26,7 @@ internal static class NotifyTests
         var zero = new JoinNotifier();
         T.Check("通知のタイミング: 0から1のたび（2人目以降は鳴らさない）", zero.ShouldNotify("a", t0, 1, JoinNotifier.FromZero)
             && !zero.ShouldNotify("b", t0.AddSeconds(4), 2, JoinNotifier.FromZero) && zero.ShouldNotify("c", t0.AddSeconds(8), 1, JoinNotifier.FromZero));
-        T.Check("通知のタイミング: 0から1でも、同じ接続元の60秒以内の再接続は鳴らさない", !zero.ShouldNotify("a", t0.AddSeconds(20), 1, JoinNotifier.FromZero));
+        T.Check("通知のタイミング: 0から1でも、同じ接続元の30秒以内の再接続は鳴らさない", !zero.ShouldNotify("a", t0.AddSeconds(20), 1, JoinNotifier.FromZero));
         var one = new JoinNotifier();
         T.Check("通知のタイミング: 最初の一人のみ（全員いなくなった後も鳴らさない）", one.ShouldNotify("a", t0, 1, JoinNotifier.FirstOnly)
             && !one.ShouldNotify("b", t0.AddSeconds(100), 1, JoinNotifier.FirstOnly) && !one.ShouldNotify("c", t0.AddSeconds(200), 2, JoinNotifier.FirstOnly));

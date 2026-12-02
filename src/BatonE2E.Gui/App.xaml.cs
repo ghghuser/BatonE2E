@@ -28,6 +28,7 @@ public partial class App : Application
         if (!first)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;   // 確認の画面を閉じただけで終了しないようにする
+            System.Media.SystemSounds.Exclamation.Play();      // 警告音（利用者の要望。他の確認ダイアログは鳴らさない）
             if (!ConfirmDialog.Ask(null, Loc.Get("gui.multi.confirm"), AppInfo.Name, true))
             {
                 Shutdown();

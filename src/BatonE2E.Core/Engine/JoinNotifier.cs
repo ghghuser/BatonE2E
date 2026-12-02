@@ -12,7 +12,7 @@ public sealed class JoinNotifier
     public const string FirstOnly = "first";
 
     private bool _seenAny;
-    public static readonly TimeSpan PerClient = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan PerClient = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan Global = TimeSpan.FromSeconds(3);
     private const int MaxTracked = 1000;
 
