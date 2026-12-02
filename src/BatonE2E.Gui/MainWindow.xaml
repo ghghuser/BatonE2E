@@ -150,6 +150,10 @@
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                  FontFamily="Consolas, MS Gothic" FontSize="12" VerticalContentAlignment="Top"/>
       </Grid>
+      <!-- ログ欄との仕切り。ドラッグでログ欄の幅を変えられる -->
+      <GridSplitter x:Name="splitLog" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="10"
+                    Background="Transparent" Cursor="SizeWE" ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent"
+                    ShowsPreview="False" Visibility="Collapsed"/>
 
     </Grid>
   </Grid>

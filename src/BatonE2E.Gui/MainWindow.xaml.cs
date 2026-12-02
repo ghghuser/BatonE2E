@@ -90,6 +90,7 @@ public partial class MainWindow : Window
         rbLogWarn.Checked += (_, _) => RebuildLog();
         btnStartStop.Click += OnStartStop;
         btnBell.Click += (_, _) => chkSoundOn.IsChecked = chkSoundOn.IsChecked != true;
+        splitLog.DragCompleted += (_, _) => { if (colLog.ActualWidth >= LogMinWidth) _logWidth = colLog.ActualWidth; };
         btnLogCopy.Click += (_, _) => CopyText(txtLog.Text);
         btnLogSave.Click += OnLogSave;
         btnLogClear.Click += (_, _) => { _logs.Clear(); txtLog.Clear(); tbLogCount.Text = Loc.Get("gui.log.lines", 0); };
@@ -258,7 +259,8 @@ public partial class MainWindow : Window
         profileBar.Visibility = i is 1 or 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private const double LogWidth = 410;
+    private double _logWidth = 410;   // ログ欄の幅（仕切りのドラッグで変わる。次に開くときもこの幅）
+    private const double LogMinWidth = 240;
     private bool _suppressLog;
     private int _logAnim;
 
@@ -268,8 +270,9 @@ public partial class MainWindow : Window
         if (colLog == null || _suppressLog) return;
         var id = ++_logAnim;
         var from = colLog.Width.Value;
-        var to = open ? LogWidth : 0;
+        var to = open ? _logWidth : 0;
         colLog.MinWidth = 0;
+        splitLog.Visibility = Visibility.Collapsed;
         pLog.Visibility = Visibility.Visible;
         if (open)
         {
@@ -294,12 +297,15 @@ public partial class MainWindow : Window
         colLog.Width = new GridLength(to);
         if (grow) Width = baseWidth + to;
         if (!open) pLog.Visibility = Visibility.Collapsed;
+        else { colLog.MinWidth = LogMinWidth; splitLog.Visibility = Visibility.Visible; }
     }
 
     private void ApplyLogOpenInstant(bool open)
     {
-        colLog.Width = new GridLength(open ? LogWidth : 0);
+        colLog.MinWidth = open ? LogMinWidth : 0;
+        colLog.Width = new GridLength(open ? _logWidth : 0);
         pLog.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        splitLog.Visibility = pLog.Visibility;
     }
 
     // ---------- 開始・停止 ----------
