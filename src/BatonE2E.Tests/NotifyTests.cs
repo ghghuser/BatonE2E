@@ -7,6 +7,7 @@ internal static class NotifyTests
 {
     public static void Run()
     {
+        HeaderTextCases();
         var n = new JoinNotifier();
         var t0 = new DateTime(2026, 1, 1, 12, 0, 0);
         T.Check("通知音: 最初の接続は鳴らす", n.ShouldNotify("1.1.1.1", t0));
@@ -39,5 +40,16 @@ internal static class NotifyTests
         T.Check("通知音: wav/mp3/wmaは許可（大文字も可）", new[] { "a.wav", @"C:\x\b.MP3", "c.wma" }.All(f => new AppSettings { NotifySound = f }.Check() == null));
         var bad = new AppSettings { NotifySound = "evil.exe" }.Check();
         T.Check("通知音: 音声以外の拡張子は保存不可", bad != null && bad.Key == "gui.err.soundext" && bad.Field == "NotifySound");
+    }
+
+    private static void HeaderTextCases()
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        string AsHeader(byte[] b) => System.Text.Encoding.Latin1.GetString(b);   // ヘッダーはLatin-1として読み込まれる
+        var sj = System.Text.Encoding.GetEncoding(932);
+        T.Check("ヘッダーの文字コード: ASCIIはそのまま", HeaderText.Decode("test v2") == "test v2");
+        T.Check("ヘッダーの文字コード: Shift_JIS（日本語Windowsの配信ソフト）を読める", HeaderText.Decode(AsHeader(sj.GetBytes("テスト配信v2"))) == "テスト配信v2");
+        T.Check("ヘッダーの文字コード: UTF-8を読める", HeaderText.Decode(AsHeader(System.Text.Encoding.UTF8.GetBytes("テスト配信v2"))) == "テスト配信v2");
+        T.Check("ヘッダーの文字コード: 半角カナのShift_JISも読める", HeaderText.Decode(AsHeader(sj.GetBytes("ﾃｽﾄ"))) == "ﾃｽﾄ");
     }
 }

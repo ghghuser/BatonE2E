@@ -167,7 +167,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
                 ? "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n" : "HTTP/1.0 200 OK\r\n\r\n", sct);
 
             var mime = NormalizeMime(req.Header("Content-Type"));
-            var agent = Sanitize(req.Header("User-Agent") ?? req.Header("ice-name") ?? "-");
+            var agent = Sanitize(HeaderText.Decode(req.Header("User-Agent") ?? req.Header("ice-name") ?? "-"));
             var via = stream is SslStream ssl ? $" [TLS {ssl.SslProtocol}]" : "";
             AppLog.Info(Loc.Get("log.source.connect", (req.IceStyle ? "ICE/1.0" : req.Method + " " + req.Proto) + via, mime, agent));
             if (mime != "audio/mpeg") AppLog.Info(Loc.Get("log.source.nonmp3", mime));
