@@ -46,6 +46,7 @@
               <TextBlock x:Name="tbSource" Margin="0,6,0,0"/>
               <TextBlock x:Name="tbStats" Margin="0,2,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
               <TextBlock x:Name="tbEnc" Margin="0,2,0,0" FontWeight="SemiBold"/>
+              <TextBlock x:Name="tbPending" Margin="0,6,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
               <TextBlock x:Name="tbSecWarn" Margin="0,6,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
               <TextBlock x:Name="tbError" Margin="0,6,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
             </StackPanel>
@@ -126,6 +127,7 @@
         </Grid>
         <Border Grid.Row="2" Margin="0,8,0,0" Padding="0,10,0,0" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
           <StackPanel>
+            <TextBlock x:Name="tbPending2" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}"/>
             <TextBlock x:Name="tbSetMsg" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
           </StackPanel>
         </Border>

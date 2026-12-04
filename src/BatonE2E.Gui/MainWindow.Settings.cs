@@ -549,6 +549,7 @@ public partial class MainWindow
         var dirty = ns.ProfileJson() != _set.ProfileJson() || BoxName() != _curProfile;   // 入力欄に新しい名前を書いた状態も「未保存」
         tbDirty.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
         tbProfileLabel.SetResourceReference(TextBlock.ForegroundProperty, dirty ? "WarnBrush" : "AccentHoverBrush");
+        UpdatePending();
         _draftTimer.Stop();
         _draftTimer.Start();
     }
@@ -652,6 +653,17 @@ public partial class MainWindow
     {
         var w = (_engine != null ? _running ?? _set : _set).SecurityWarnings();
         tbSecWarn.Text = w.Count == 0 ? "" : Loc.Get("gui.sec.banner") + "\n" + string.Join("\n", w.Select(k => "・" + Loc.Get(k)));
+        UpdatePending();
+    }
+
+    /// <summary>中継中に、動作中の設定と画面の内容が違う間は、「中継を開始し直すまで反映されない」ことを常に表示する。</summary>
+    private void UpdatePending()
+    {
+        if (tbPending == null || tbPending2 == null) return;
+        var pending = _engine != null && _running != null && !_loading && ReadUi(out _).ProfileJson() != _running.ProfileJson();
+        var text = pending ? Loc.Get("gui.pending") : "";
+        tbPending.Text = text;
+        tbPending2.Text = text;
     }
 
     // ---------- 操作 ----------
