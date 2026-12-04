@@ -92,6 +92,8 @@ function mseSetup(){
   a.play().catch(()=>{});
 }
 async function setMime(m){
+  if(isFlac(m)){if(!(window.AudioContext||window.webkitAudioContext))throw new Fatal(T.unsup);flBegin();mime=m;return;}
+  FL.on=false;
   if(!MSE.isTypeSupported(m))throw new Fatal(T.unsup);
   await msReady;
   if(!sb){sb=ms.addSourceBuffer(m);sb.mode="sequence";sb.addEventListener("updateend",pump);
@@ -108,7 +110,89 @@ function syncAt(u){ // 最初のフレーム同期位置（MP3: 0xFFEx / AAC(ADT
   for(let i=0;i+1<u.length;i++)if(u[i]===0xFF&&(u[i+1]&mask)===mask)return i;
   return -1;
 }
+// ---- FLAC（MSEが対応していないブラウザ向け）: 完結したフレームを一定量ためてWebAudioで復号し、順に隙間なく再生する
+const FL={on:false,ctx:null,gain:null,buf:new Uint8Array(0),hdr:null,key:"",next:0,q:Promise.resolve(),n:0};
+const isFlac=m=>/^audio\/(x-)?flac$/i.test(m);
+const FR_RATE={1:88200,2:176400,3:192000,4:8000,5:16000,6:22050,7:24000,8:32000,9:44100,10:48000,11:96000};
+const FR_BPS={1:8,2:12,4:16,5:20,6:24,7:32};
+function crc8(u,s,e){let c=0;for(let i=s;i<e;i++){c^=u[i];for(let k=0;k<8;k++)c=(c&0x80)?((c<<1)^7)&255:(c<<1)&255;}return c;}
+function flHdr(u,i){ // フレーム先頭か検査: null=違う／0=データ不足／オブジェクト=有効（ヘッダーのCRC-8まで確認）
+  const n=u.length;
+  if(u[i]!==0xFF)return null;
+  if(i+1<n&&(u[i+1]&0xFE)!==0xF8)return null;
+  if(i+5>n)return 0;
+  const b2=u[i+2],b3=u[i+3],bs=b2>>4,rc=b2&15,cc=b3>>4,sc=(b3>>1)&7;
+  if((b3&1)||!bs||rc===15||rc===0||cc>10||!FR_BPS[sc])return null;
+  const b=u[i+4];
+  const k=b<0x80?1:(b&0xE0)===0xC0?2:(b&0xF0)===0xE0?3:(b&0xF8)===0xF0?4:(b&0xFC)===0xF8?5:(b&0xFE)===0xFC?6:b===0xFE?7:0;
+  if(!k)return null;
+  let p=i+4+k,samples,rate;
+  if(bs===6){if(p+1>n)return 0;samples=u[p]+1;p+=1;}
+  else if(bs===7){if(p+2>n)return 0;samples=((u[p]<<8)|u[p+1])+1;p+=2;}
+  else samples=bs===1?192:bs<=5?576<<(bs-2):256<<(bs-8);
+  if(rc===12){if(p+1>n)return 0;rate=u[p]*1000;p+=1;}
+  else if(rc===13||rc===14){if(p+2>n)return 0;rate=((u[p]<<8)|u[p+1])*(rc===14?10:1);p+=2;}
+  else rate=FR_RATE[rc];
+  if(!rate||p+1>n)return rate?0:null;
+  if(crc8(u,i,p)!==u[p])return null;
+  const ch=cc<=7?cc+1:2,bps=FR_BPS[sc];
+  return{samples,rate,ch,bps,key:rate+"/"+ch+"/"+bps};
+}
+function flInfo(h){ // 先頭のメタデータを受け取れない（途中参加）場合でも復号できるよう、フレームの内容からSTREAMINFOを作る
+  const o=new Uint8Array(42),r=h.rate;
+  o.set([0x66,0x4C,0x61,0x43,0x80,0,0,34,0,16,255,255],0);
+  o[18]=r>>12;o[19]=(r>>4)&255;o[20]=((r&15)<<4)|((h.ch-1)<<1)|((h.bps-1)>>4);o[21]=((h.bps-1)&15)<<4;
+  return o;
+}
+function flSetup(rate){
+  if(FL.ctx&&(!rate||FL.ctx.sampleRate===rate))return;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(FL.ctx){try{FL.ctx.close();}catch{}}
+  let c;try{c=rate?new AC({sampleRate:rate}):new AC();}catch{c=new AC();}
+  FL.ctx=c;FL.gain=c.createGain();FL.gain.gain.value=Number($("vol").value);FL.gain.connect(c.destination);FL.next=0;
+  c.resume().catch(()=>{});
+}
+function flReset(){
+  FL.on=false;FL.buf=new Uint8Array(0);FL.hdr=null;FL.key="";FL.n=0;FL.next=0;FL.q=Promise.resolve();
+  if(FL.ctx){try{FL.ctx.close();}catch{}FL.ctx=null;FL.gain=null;}
+}
+function flBegin(){FL.on=true;FL.buf=new Uint8Array(0);FL.hdr=null;FL.key="";FL.n=0;FL.next=0;FL.q=Promise.resolve();flSetup(0);}
+function flScan(u){ // 完結しているフレームの先頭位置の一覧
+  const st=[];
+  for(let i=0;i+1<u.length;i++){
+    if(u[i]!==0xFF)continue;
+    const h=flHdr(u,i);
+    if(h===0)break;
+    if(!h)continue;
+    if(!FL.key){FL.key=h.key;FL.hdr=flInfo(h);flSetup(h.rate);}
+    else if(h.key!==FL.key)continue;
+    st.push({i,h});
+  }
+  return st;
+}
+function flacFeed(p){
+  const b=new Uint8Array(FL.buf.length+p.length);b.set(FL.buf);b.set(p,FL.buf.length);
+  const st=flScan(b);
+  if(st.length<2){FL.buf=st.length?b.subarray(st[0].i):(b.length>262144?b.subarray(b.length-65536):b);return;}
+  let sum=0;for(let k=0;k<st.length-1;k++)sum+=st[k].h.samples;
+  if(sum<st[0].h.rate*0.25){FL.buf=b.subarray(st[0].i);return;}   // 0.25秒分たまるまで待つ
+  const last=st[st.length-1].i;
+  flPlay(b.subarray(st[0].i,last));
+  FL.buf=b.subarray(last);
+}
+function flPlay(batch){
+  const ctx=FL.ctx,hd=FL.hdr;if(!ctx||!hd)return;
+  const all=new Uint8Array(hd.length+batch.length);all.set(hd);all.set(batch,hd.length);
+  FL.q=FL.q.then(()=>ctx.decodeAudioData(all.buffer)).then(ab=>{
+    if(FL.ctx!==ctx)return;
+    const now=ctx.currentTime;
+    if(FL.next<now+0.03)FL.next=now+(FL.n?0.05:0.3);   // 最初は少し余裕を持たせる
+    else if(FL.next-now>4)return;                        // 遅れが溜まったら読み捨てて追いつく
+    const s=ctx.createBufferSource();s.buffer=ab;s.connect(FL.gain);s.start(FL.next);FL.next+=ab.duration;FL.n++;
+  }).catch(()=>{});
+}
 function feed(u){
+  if(FL.on){flacFeed(u);return;}
   if(needSync){const i=syncAt(u);if(i<0)return;u=u.subarray(i);needSync=false;}
   queue.push(u);pump();
 }
@@ -157,7 +241,7 @@ async function onMsg(d){
 }
 function resetMedia(){ // 再生側を作り直す（停止後に再生すると常に最新から始まる）
   const a=$("a");try{a.pause();}catch{}
-  a.removeAttribute("src");a.load();
+  a.removeAttribute("src");a.load();flReset();
   ms=null;sb=null;msReady=null;mime="";queue.length=0;needSync=true;autoPlayed=false;
 }
 function stopPlay(){
@@ -188,6 +272,7 @@ function start(){
   if(!MSE){setErr(T.nomse);return;}
   pw=$("pw").value;if(!pw)return;
   mseSetup();   // 再生の許可を得るため、クリック操作の中でMediaSourceを用意
+  flSetup(0);   // FLAC用の音声出力も、クリック操作の中で用意
   setRun(true);$("retry").hidden=true;stopped=false;retryMs=2000;
   key=null;keyId="";gotConfirm=false;chain=Promise.resolve();
   connect();
@@ -197,7 +282,7 @@ $("retry").onclick=()=>{$("retry").hidden=true;setRun(true);stopped=false;chain=
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"&&stopped)start();});
 // 音量（配信にシークは無いので、標準のコントロールは使わず音量だけを別に用意。iPhoneなど音量をページから変えられない端末では隠す）
 (()=>{const a=$("a"),v=$("vol"),t=a.volume;a.volume=.5;if(Math.abs(a.volume-.5)>.01)$("volRow").hidden=true;a.volume=t;
-  v.oninput=()=>{a.volume=Number(v.value);};})();
+  v.oninput=()=>{a.volume=Number(v.value);if(FL.gain)FL.gain.gain.value=Number(v.value);};})();
 setStatus(T.wait);
 </script>
 </body>
