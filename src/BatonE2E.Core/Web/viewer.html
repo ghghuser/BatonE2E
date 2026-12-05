@@ -92,7 +92,7 @@ function mseSetup(){
   a.play().catch(()=>{});
 }
 async function setMime(m){
-  if(isFlac(m)){if(!(window.AudioContext||window.webkitAudioContext))throw new Fatal(T.unsup);flBegin();mime=m;return;}
+  if(isFlac(m)||isOgg(m)){if(!(window.AudioContext||window.webkitAudioContext))throw new Fatal(T.unsup);flBegin(isOgg(m));mime=m;return;}
   FL.on=false;
   if(!MSE.isTypeSupported(m))throw new Fatal(T.unsup);
   await msReady;
@@ -111,8 +111,9 @@ function syncAt(u){ // 最初のフレーム同期位置（MP3: 0xFFEx / AAC(ADT
   return -1;
 }
 // ---- FLAC（MSEが対応していないブラウザ向け）: 完結したフレームを一定量ためてWebAudioで復号し、順に隙間なく再生する
-const FL={on:false,ctx:null,gain:null,buf:new Uint8Array(0),hdr:null,key:"",next:0,q:Promise.resolve(),n:0};
+const FL={on:false,ogg:false,og:new Uint8Array(0),pk:[],skip:false,ogN:0,ctx:null,gain:null,buf:new Uint8Array(0),hdr:null,key:"",next:0,q:Promise.resolve(),n:0};
 const isFlac=m=>/^audio\/(x-)?flac$/i.test(m);
+const isOgg=m=>/^(audio|application)\/ogg$/i.test(m);
 const FR_RATE={1:88200,2:176400,3:192000,4:8000,5:16000,6:22050,7:24000,8:32000,9:44100,10:48000,11:96000};
 const FR_BPS={1:8,2:12,4:16,5:20,6:24,7:32};
 function crc8(u,s,e){let c=0;for(let i=s;i<e;i++){c^=u[i];for(let k=0;k<8;k++)c=(c&0x80)?((c<<1)^7)&255:(c<<1)&255;}return c;}
@@ -153,10 +154,10 @@ function flSetup(rate){
   c.resume().catch(()=>{});
 }
 function flReset(){
-  FL.on=false;FL.buf=new Uint8Array(0);FL.hdr=null;FL.key="";FL.n=0;FL.next=0;FL.q=Promise.resolve();
+  FL.on=false;FL.ogg=false;FL.og=new Uint8Array(0);FL.pk=[];FL.skip=false;FL.ogN=0;FL.buf=new Uint8Array(0);FL.hdr=null;FL.key="";FL.n=0;FL.next=0;FL.q=Promise.resolve();
   if(FL.ctx){try{FL.ctx.close();}catch{}FL.ctx=null;FL.gain=null;}
 }
-function flBegin(){FL.on=true;FL.buf=new Uint8Array(0);FL.hdr=null;FL.key="";FL.n=0;FL.next=0;FL.q=Promise.resolve();flSetup(0);}
+function flBegin(ogg){FL.on=true;FL.ogg=!!ogg;FL.og=new Uint8Array(0);FL.pk=[];FL.skip=false;FL.ogN=0;FL.buf=new Uint8Array(0);FL.hdr=null;FL.key="";FL.n=0;FL.next=0;FL.q=Promise.resolve();flSetup(0);}
 function flScan(u){ // 完結しているフレームの先頭位置の一覧
   const st=[];
   for(let i=0;i+1<u.length;i++){
@@ -169,6 +170,39 @@ function flScan(u){ // 完結しているフレームの先頭位置の一覧
     st.push({i,h});
   }
   return st;
+}
+// Ogg（Ogg FLACのみ対応）: ページからパケットを取り出し、FLACのフレームだけを上のFLAC再生へ渡す
+function oggPacket(u){
+  if(u.length>=5&&u[0]===0x7F&&u[1]===0x46&&u[2]===0x4C&&u[3]===0x41&&u[4]===0x43)return;   // Ogg FLACの先頭パケット（形式の情報はフレームから得る）
+  if(u.length>=8&&u[0]===0x4F&&u[1]===0x70&&u[2]===0x75&&u[3]===0x73)throw new Fatal(T.unsup);   // Opus
+  if(u.length>=7&&u[0]===1&&u[1]===0x76&&u[2]===0x6F&&u[3]===0x72)throw new Fatal(T.unsup);       // Vorbis
+  if(u.length>=2&&u[0]===0xFF&&(u[1]&0xFE)===0xF8)flacFeed(u);                                     // FLACのフレーム（1パケット＝1フレーム）
+}
+function oggFeed(p){
+  const b=new Uint8Array(FL.og.length+p.length);b.set(FL.og);b.set(p,FL.og.length);
+  FL.ogN+=p.length;
+  if(FL.ogN>400000&&!FL.key)throw new Fatal(T.unsup);   // FLACのフレームが現れない（VorbisやOpusなど）
+  let i=0;
+  for(;;){
+    while(i+4<=b.length&&!(b[i]===0x4F&&b[i+1]===0x67&&b[i+2]===0x67&&b[i+3]===0x53))i++;
+    if(i+27>b.length)break;
+    const ns=b[i+26];if(i+27+ns>b.length)break;
+    let len=0;for(let k=0;k<ns;k++)len+=b[i+27+k];
+    if(i+27+ns+len>b.length)break;
+    if(b[i+5]&1&&!FL.pk.length)FL.skip=true;   // 途中参加で、前のページから続くパケットの後半から始まった場合は、そのパケットを捨てる
+    let off=i+27+ns;
+    for(let k=0;k<ns;k++){
+      const seg=b[i+27+k];
+      if(!FL.skip)FL.pk.push(b.subarray(off,off+seg));
+      off+=seg;
+      if(seg<255){
+        if(FL.skip)FL.skip=false;
+        else{let t=0;for(const x of FL.pk)t+=x.length;const u=new Uint8Array(t);let o=0;for(const x of FL.pk){u.set(x,o);o+=x.length;}FL.pk=[];oggPacket(u);}
+      }
+    }
+    i=off;
+  }
+  FL.og=b.length-i>1048576?new Uint8Array(0):b.slice(i);
 }
 function flacFeed(p){
   const b=new Uint8Array(FL.buf.length+p.length);b.set(FL.buf);b.set(p,FL.buf.length);
@@ -192,7 +226,7 @@ function flPlay(batch){
   }).catch(()=>{});
 }
 function feed(u){
-  if(FL.on){flacFeed(u);return;}
+  if(FL.on){if(FL.ogg)oggFeed(u);else flacFeed(u);return;}
   if(needSync){const i=syncAt(u);if(i<0)return;u=u.subarray(i);needSync=false;}
   queue.push(u);pump();
 }

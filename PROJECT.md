@@ -80,7 +80,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 - StreamHub: 暗号化と配布を同一ロックで実施。視聴者なしなら暗号化しない。有限キュー、遅い視聴者は切断。暗号化結果を自分で復号して照合する自己検査（Stats.CheckOk/CheckNg。GUIに緑/赤表示）。
 - ViewerServer(Kestrel): 視聴ページは`ViewPath`（既定`/`）、WebSocketは「パス/ws」。他のパスは404。CSPは厳格（script-srcは標準スクリプトのSHA-256ハッシュだけ許可。ViewerPage/viewer.htmlに差し替えても、標準と同じスクリプトでなければ実行されず、起動時ログに警告。編集してよいのはHTML/CSSだけ。viewer.html内に「ここまで編集可」のコメントあり）。`ViewerPage/viewer.html`（exeの横のViewerPageフォルダ。旧viewerフォルダ・exe横の旧位置は読まない）があれば全体差し替え、`ViewerPage/viewer.css`があれば<head>末尾へ差し込み（毎回読み直し。再起動不要）。
 - アクセス制御(AccessControl): 全リクエストの入口で、拒否リスト(`ip:`単独/CIDR、`ua:`/`host:`は正規表現=NonBacktracking+50msタイムアウト、先読み不可、200字まで) → 連打制限(N秒にM回以上→K秒拒否、HTTP 429+Retry-After、拒否時に接続中の視聴者も切断) → WebSocketでは1人(IP)あたり同時接続数(429)。既定: 3接続/人、10秒に30回で60秒拒否。接続元は、TCP接続元がループバックの時だけ`X-Forwarded-For`の**最も右**を採用（`UseProxyHeader`、既定オン。Tailscale Funnel/ngrok対策）。ログは同一IPにつき60秒間引く。
-- 視聴ページ(viewer.html): 単一HTML。WebCrypto、MSE/ManagedMediaSource、mode='sequence'、同期位置まで読み捨て、バッファ削除、自動再接続、改ざん/連番エラーで停止、**停止ボタン**（停止→再生で再生側を作り直して最新から再開）。**FLAC（audio/flac）**: MSEが非対応のため、完結したFLACフレームを0.25秒分ためてWebAudio（decodeAudioData）で復号し隙間なく再生（フレーム先頭はヘッダーのCRC-8で検出し、STREAMINFOはフレームから作るので途中参加・ミラー経由でも可。Ogg FLACは未対応）。パスワードが違えば「パスワードが違います」。`{{TITLE}}`で題名（アプリ名は出さない）。
+- 視聴ページ(viewer.html): 単一HTML。WebCrypto、MSE/ManagedMediaSource、mode='sequence'、同期位置まで読み捨て、バッファ削除、自動再接続、改ざん/連番エラーで停止、**停止ボタン**（停止→再生で再生側を作り直して最新から再開）。**FLAC（audio/flac）**: MSEが非対応のため、完結したFLACフレームを0.25秒分ためてWebAudio（decodeAudioData）で復号し隙間なく再生（フレーム先頭はヘッダーのCRC-8で検出し、STREAMINFOはフレームから作るので途中参加・ミラー経由でも可。Ogg FLACはOggのページからFLACフレームを取り出して同じ経路で再生。VorbisやOpusのOggは再生不可と表示）。パスワードが違えば「パスワードが違います」。`{{TITLE}}`で題名（アプリ名は出さない）。
 ### 設定（Core/Config/AppSettings → config.json＋profiles/、exeの横）
 **保存は2か所（案A・実装済み）**: `config.json` = 全体設定（Language, Theme, LogToFile, MinimizeToTray, NotifySound, NotifySoundEnabled, NotifyMode）＋`CurrentProfile`（いま使っているプロファイル名）のみ。`profiles/<名前>.json` = 中継・鏡の設定すべて。`AppSettings.Save/Load`は両方をまとめて扱う（読み込み時は全体設定を優先して合成）。プロファイルを使わない状態＝「（なし）」（CurrentProfileが空）では、config.jsonに全項目を直接保存する。旧形式との互換・自動移行は持たない（利用者の指示 2026-11-26）。
 **未保存の控え（2026-12-01）**: 画面の中継・鏡の内容が保存済みと違うと、config.jsonの`Draft`キーへ自動保存（入力の0.6秒後と終了時。`SaveConfig`/`LoadDraft`。バックアップと比較にはDraftを含めない。パスワードも平文）。次の起動で画面に復元し「未保存」を表示。「設定」タブの全体設定は変更時に即反映・保存。［中継を開始］は画面の内容で開始（保存済みより弱くなる設定は開始前に確認。プロファイルなしなら開始成功時にconfig.jsonへ正式保存、ありなら上書きしない）。
@@ -241,7 +241,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 - （質問への回答のみ）Ogg FLACの対応方法／対応している音声形式の一覧／送信が重なったときの乗り換えの是非。実装は利用者の判断待ち（下の履歴参照）。
 
 ### Y. 利用者の追加要望（2026-12-05。回答: 「Ogg FLACは対応」「送信が重なったときの選択式は入れる」「バージョン情報・ライセンス情報・ヘルプを作る」）
-- ◐ Y1（着手中 2026-12-05）Ogg FLAC対応: 視聴ページでOggのページ→パケットを取り出し、FLACフレームを既存のFLAC再生へ。VorbisやOpusのOggは再生不可と表示。CIにOgg FLACの再生試験を追加。
+- ☑ Y1（コミット後にCI結果を記入）Ogg FLAC対応: 視聴ページでOggのページ→パケットを取り出し、FLACフレームを既存のFLAC再生へ。VorbisやOpusのOggは再生不可と表示。CIにOgg FLACの再生試験を追加。
 - ☐ Y2 送信が重なったとき: 「新しい接続に乗り換える（既定）／最初の接続を保つ（後から来た接続は断る）」を中継タブに追加（プロファイルに含める）。受け口・設定・ja/en.ini・テスト。
 - ☐ Y3 GUI: 「情報」タブ（バージョン・ライセンス・ヘルプ）。バージョン（1.0.x）・ライセンス（非商用・再配布禁止、第三者のライセンス）・使い方ヘルプ（基本の流れ・配信ソフトの設定・公開・ミラー・困ったとき）・リンク。ja/en.ini。
 - ☐ Y4 PROJECT.md更新、実機確認依頼（関係する項目のみ）。

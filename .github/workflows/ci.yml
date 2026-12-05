@@ -104,6 +104,14 @@ jobs:
           fpid=$!; sleep 2
           cp "$GITHUB_WORKSPACE/src/BatonE2E.Tests/integration/browser-flac.mjs" .
           node browser-flac.mjs "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS"; rc=$?
+          kill $fpid 2>/dev/null || true
+          [ $rc -eq 0 ] || exit $rc
+          # Ogg FLAC配信（Oggのページを開いてFLACのフレームを取り出す経路）
+          sleep 2
+          ffmpeg -loglevel error -re -stream_loop -1 -f lavfi -i "sine=frequency=440" -t 120 -ar 44100 -ac 2 \
+            -c:a flac -f ogg -content_type audio/ogg "icecast://source:$SRC_PASS@127.0.0.1:$SRC_PORT/stream" &
+          fpid=$!; sleep 2
+          node browser-flac.mjs "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS"; rc=$?
           kill $fpid 2>/dev/null || true; exit $rc
       - name: アプリのログ表示
         if: always()
