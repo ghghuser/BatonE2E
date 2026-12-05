@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         rbRelay.Content = Loc.Get("gui.tab.relay");
         rbMirror.Content = Loc.Get("gui.tab.mirror");
         rbSystem.Content = Loc.Get("gui.tab.system");
+        rbInfo.Content = Loc.Get("gui.tab.info");
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
         tbTunnel.Text = Loc.Get("gui.hint.tunnel");
@@ -78,12 +79,14 @@ public partial class MainWindow : Window
         btnLogClear.Content = Loc.Get("gui.log.clear");
 
         BuildSettingsForm();
+        BuildInfo();
 
         // 操作
         rbMain.Checked += (_, _) => ShowPanel(0);
         rbRelay.Checked += (_, _) => ShowPanel(1);
         rbMirror.Checked += (_, _) => ShowPanel(2);
         rbSystem.Checked += (_, _) => ShowPanel(3);
+        rbInfo.Checked += (_, _) => ShowPanel(4);
         tglLog.Checked += (_, _) => { UpdateLogToggle(); SetLogOpen(true); };
         tglLog.Unchecked += (_, _) => { UpdateLogToggle(); SetLogOpen(false); };
         rbLogAll.Checked += (_, _) => RebuildLog();
@@ -249,9 +252,10 @@ public partial class MainWindow : Window
 
     private void ShowPanel(int i)
     {
-        // 0=ステータス 1=中継 2=鏡 3=設定。中継・鏡・設定は同じ枠（保存ボタンなど）を共有し、中身だけ切り替える
+        // 0=ステータス 1=中継 2=鏡 3=設定 4=情報。中継・鏡・設定は同じ枠（保存ボタンなど）を共有し、中身だけ切り替える
         pMain.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
-        pSettings.Visibility = i >= 1 ? Visibility.Visible : Visibility.Collapsed;
+        pSettings.Visibility = i is >= 1 and <= 3 ? Visibility.Visible : Visibility.Collapsed;
+        svInfo.Visibility = i == 4 ? Visibility.Visible : Visibility.Collapsed;
         svRelay.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
         svMirror.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;
         svSystem.Visibility = i == 3 ? Visibility.Visible : Visibility.Collapsed;

@@ -17,6 +17,7 @@
       <RadioButton x:Name="rbRelay" DockPanel.Dock="Left" Style="{StaticResource TabButton}" GroupName="nav"/>
       <RadioButton x:Name="rbMirror" DockPanel.Dock="Left" Style="{StaticResource TabButton}" GroupName="nav"/>
       <RadioButton x:Name="rbSystem" DockPanel.Dock="Left" Style="{StaticResource TabButton}" GroupName="nav"/>
+      <RadioButton x:Name="rbInfo" DockPanel.Dock="Left" Style="{StaticResource TabButton}" GroupName="nav"/>
     </DockPanel>
 
     <Grid Grid.Row="1">
@@ -132,6 +133,10 @@
           </StackPanel>
         </Border>
       </Grid>
+      <!-- 情報（バージョン・ヘルプ・ライセンス）: code-behind（MainWindow.Info.cs）で組み立てる -->
+      <ScrollViewer x:Name="svInfo" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <StackPanel x:Name="spInfo" Margin="8,2,14,8"/>
+      </ScrollViewer>
       </Grid>
       </Border>
       <!-- ログ画面 -->
