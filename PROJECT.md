@@ -251,7 +251,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 
 ### B. ミラーの根本対策（第14章B）
 - ☑ B1（45cd14c、CI緑・SonarQube緑）Core: `EngineOptions/AppSettings` に MirrorServePage(既定false)、AllowedMirrors(元側の登録ミラー一覧)、MirrorPolicy(登録のみ=既定／誰でも)。Validate/Check/SecurityWarnings（ページ配信オン・「誰でも」は警告対象）。テスト。
-- ◐ B2（着手中 2026-12-05）ViewerServer: ミラーは既定でWS専用（ページは404）。元はページへミラー一覧を埋め込む（`{{MIRRORS}}`等。無いカスタムviewer.htmlでも動くこと）。MirrorServePage=trueなら従来のページ配信。
+- ☑ B2（コミット後にCI結果を記入。GUIの鏡タブに「ミラーでも視聴ページを配信する」も前倒しで追加＝B4の一部）ViewerServer: ミラーは既定でWS専用（ページは404）。元はページへミラー一覧を埋め込む（`{{MIRRORS}}`等。無いカスタムviewer.htmlでも動くこと）。MirrorServePage=trueなら従来のページ配信。
 - ☐ B3 viewer.html: 接続先の決定（`#m=` → 登録ミラー一覧 → 元）、満員/不通時のフェイルオーバー、https元→wsミラーのスキップと理由表示、登録外ミラー（「誰でも」モード）の警告つき確認。再受信ヘッダーで鍵再導出する既存挙動を壊さない。
 - ☐ B4 GUI: 中継タブに「ミラー一覧」「許可モード」、鏡タブに「ミラーでも視聴ページを配信する」（オンで警告）。ja/en.ini。
 - ☐ B5 テスト: Playwrightで「元＋ミラー＋ブラウザ」（ミラー経由再生・登録外の拒否/警告・フェイルオーバー）をCIの結合に追加。

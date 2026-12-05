@@ -47,7 +47,8 @@ internal sealed class ViewerServer : IAsyncDisposable
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
         var vp = EngineOptions.NormalizeViewPath(o.ViewPath);
         var basePath = vp == "/" ? "/" : vp + "/";
-        app.MapGet(vp, me.ServePageAsync);
+        // ミラーは既定で視聴ページを配信しない（ページ＝プログラムは元から配信され、ミラーは暗号文のWebSocketだけ）
+        if (!o.IsMirror || o.MirrorServePage) app.MapGet(vp, me.ServePageAsync);
         // 末尾の「/」あり・なしは同じ経路として扱われる（両方登録すると曖昧一致エラーになる）
         app.MapGet(basePath + "ws", me.HandleSocketAsync);
         await app.StartAsync();
@@ -87,7 +88,15 @@ internal sealed class ViewerServer : IAsyncDisposable
         r.Headers["Content-Security-Policy"] =
             $"default-src 'none'; script-src {ViewerTemplate.StockScriptHash}; style-src 'unsafe-inline'; " +
             "connect-src 'self' ws: wss:; media-src blob: mediastream:; base-uri 'none'; form-action 'none'";
-        await r.WriteAsync(LoadPage().Replace("{{TITLE}}", WebUtility.HtmlEncode(_o.PageTitle)), c.RequestAborted);
+        await r.WriteAsync(LoadPage().Replace("{{TITLE}}", WebUtility.HtmlEncode(_o.PageTitle)).Replace("{{MIRRORS}}", WebUtility.HtmlEncode(MirrorsJson())), c.RequestAborted);
+    }
+
+    /// <summary>ページへ埋め込む、登録ミラーの一覧（WebSocketの接続先）と許可モード。ミラー自身のページには埋め込まない。</summary>
+    private string MirrorsJson()
+    {
+        if (_o.IsMirror) return "{\"mirrors\":[],\"any\":false}";
+        var list = MirrorUrl.ParseList(_o.AllowedMirrors).Uris.Select(u => u.AbsoluteUri).ToArray();
+        return System.Text.Json.JsonSerializer.Serialize(new { mirrors = list, any = _o.MirrorPolicy == MirrorPolicy.Any });
     }
 
     private bool _scriptWarned;

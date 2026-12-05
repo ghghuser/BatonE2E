@@ -28,7 +28,7 @@ public partial class MainWindow
     private Border _notifyModeBox = null!;
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
     private int _curTab;            // その番号（1=中継 2=鏡 3=設定）
-    private CheckBox chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
+    private CheckBox chkMirrorPage = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
     private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
@@ -136,6 +136,8 @@ public partial class MainWindow
         Row("gui.set.mirrorno", tbMirrorNo, "gui.tip.mirrorno", "MirrorNumber");
         tbMirrorPreview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Foreground = (Brush)FindResource("MutedBrush"), VerticalAlignment = VerticalAlignment.Center };
         Row("gui.set.mirrorpath", tbMirrorPreview, "gui.tip.mirrorpath");
+        chkMirrorPage = Check(Loc.Get("gui.set.mirrorpage"));
+        Row("", chkMirrorPage, "gui.tip.mirrorpage");
         tbUpstream.TextChanged += (_, _) => UpdateMirrorPreview();
         tbMirrorNo.TextChanged += (_, _) => UpdateMirrorPreview();
 
@@ -461,6 +463,7 @@ public partial class MainWindow
         rbTlsOn.IsChecked = s.SourceTls == "on";
         rbTlsOff.IsChecked = s.SourceTls == "off";
         chkAnyUser.IsChecked = s.AcceptAnySourceUser;
+        chkMirrorPage.IsChecked = s.MirrorServePage;
         rbConflictNew.IsChecked = !s.KeepFirstSource;
         rbConflictKeep.IsChecked = s.KeepFirstSource;
         tbConnLimit.Text = s.MaxConnPerClient.ToString();
@@ -500,7 +503,7 @@ public partial class MainWindow
             Mode = rbModeMirror.IsChecked == true ? "mirror" : "relay",
             UpstreamUrl = tbUpstream.Text,
             // 画面の欄はまだ無いので、読み込んだ値を保つ（欄を作るときに置き換える）
-            MirrorServePage = _set?.MirrorServePage ?? false,
+            MirrorServePage = chkMirrorPage.IsChecked == true,
             AllowedMirrors = _set?.AllowedMirrors ?? "",
             MirrorPolicy = _set?.MirrorPolicy ?? "listed",
             SourceBind = tbSrcBind.Text,

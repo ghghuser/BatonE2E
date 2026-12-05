@@ -121,6 +121,7 @@ internal static class MirrorTests
         const string pw1 = "origin-passphrase-0123456789";
         const string pw2 = "second-session-pass-9876543";
         var o1 = Origin(pw1);
+        o1.AllowedMirrors = new List<string> { "https://m1.example/live" };
         var o = new RelayEngine(o1);
         await o.StartAsync();
 
@@ -128,7 +129,7 @@ internal static class MirrorTests
         File.WriteAllText(custom, "<html><title>{{TITLE}}</title>CUSTOM-PAGE-MARK</html>");
         var mo = new EngineOptions
         {
-            ViewPort = FreePort(), UpstreamUrl = $"http://127.0.0.1:{o1.ViewPort}/", MaxViewers = 5, UpstreamRetryMs = 200, ViewerPageFile = custom,
+            ViewPort = FreePort(), UpstreamUrl = $"http://127.0.0.1:{o1.ViewPort}/", MaxViewers = 5, UpstreamRetryMs = 200, ViewerPageFile = custom, MirrorServePage = true,
             Access = new AccessOptions { RateMaxRequests = 0, MaxConnPerClient = 0 },
         };
         await using var m = new RelayEngine(mo);
@@ -145,6 +146,24 @@ internal static class MirrorTests
         T.Check("ミラー結合: 決められたパス以外は404", other.StatusCode == System.Net.HttpStatusCode.NotFound);
         var opage = await http.GetStringAsync($"http://127.0.0.1:{o1.ViewPort}/");
         T.Check("ミラー結合: 元（通常モード）の題名はそのまま", opage.Contains("<title>ライブ配信</title>"));
+        T.Check("ミラー結合: 元のページに登録ミラー一覧が埋め込まれる", opage.Contains("name=\"batone-mirrors\"") && opage.Contains("wss://m1.example/live/ws") && opage.Contains("&quot;any&quot;:false")
+            && !opage.Contains("{{MIRRORS}}"));
+        T.Check("ミラー結合: ミラーのページには一覧を埋め込まない", mpage.Contains("&quot;mirrors&quot;:[]") && !mpage.Contains("m1.example"));
+
+        // ミラーは既定で視聴ページを配信しない（ページは404。WebSocketの経路だけある）
+        var m0o = new EngineOptions
+        {
+            ViewPort = FreePort(), UpstreamUrl = $"http://127.0.0.1:{o1.ViewPort}/", MaxViewers = 5, UpstreamRetryMs = 200,
+            Access = new AccessOptions { RateMaxRequests = 0, MaxConnPerClient = 0 },
+        };
+        await using (var m0 = new RelayEngine(m0o))
+        {
+            await m0.StartAsync();
+            var p404 = await http.GetAsync($"http://127.0.0.1:{m0o.ViewPort}{m0o.ViewPath}");
+            T.Check("ミラー結合: 既定では視聴ページを配信しない（404）", p404.StatusCode == System.Net.HttpStatusCode.NotFound);
+            var wsOnly = await http.GetAsync($"http://127.0.0.1:{m0o.ViewPort}{m0o.ViewPath}/ws");
+            T.Check("ミラー結合: 視聴ページが無くてもWebSocketの経路はある（400）", wsOnly.StatusCode == System.Net.HttpStatusCode.BadRequest);
+        }
 
         var rnd = new Random(11);
         byte[] Data(int n) { var b = new byte[n]; rnd.NextBytes(b); return b; }
