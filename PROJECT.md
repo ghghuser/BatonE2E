@@ -236,6 +236,10 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 - ☑ W4 進め方の更新: 実機確認項目は5個ある必要はなく、未確認・変更に関係する項目だけにする（PROJECT.md第2章・docs/NEXT_CHAT.md）。
 - ☑ W5 実機確認依頼（関係する項目のみ）。
 
+### X. 利用者の追加要望（2026-12-05。W1〜W3は実機OK）
+- ☑ X1（コミット後にCI結果を記入）アイコンを新しい添付SVG（ピクセルアート）に差し替え（assets/icon-source.svg・BatonE2E.ico・tray-base.png）。
+- （質問への回答のみ）Ogg FLACの対応方法／対応している音声形式の一覧／送信が重なったときの乗り換えの是非。実装は利用者の判断待ち（下の履歴参照）。
+
 ### B. ミラーの根本対策（第14章B）
 - ☑ B1（45cd14c、CI緑・SonarQube緑）Core: `EngineOptions/AppSettings` に MirrorServePage(既定false)、AllowedMirrors(元側の登録ミラー一覧)、MirrorPolicy(登録のみ=既定／誰でも)。Validate/Check/SecurityWarnings（ページ配信オン・「誰でも」は警告対象）。テスト。
 - ☐ B2 ViewerServer: ミラーは既定でWS専用（ページは404）。元はページへミラー一覧を埋め込む（`{{MIRRORS}}`等。無いカスタムviewer.htmlでも動くこと）。MirrorServePage=trueなら従来のページ配信。
@@ -253,6 +257,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 - ☐ C6 PROJECT.md・README方針更新、実機確認依頼（動画を出せる配信ソフトが必要。無ければffmpegコマンドを初心者向けに案内）。
 
 ### 台帳の更新履歴（新しいものを上に）
+- 2026-12-05: 利用者の実機確認でW1・W2はOK、W3（FLAC）は再生OKだがOgg FLACの対応方法を質問。X1（新アイコン）完了。調査結果: Chromium(MSE)が受け付ける形式は audio/mpeg・audio/aac・コーデック付きの audio/mp4 / audio/webm のみ。受け口は Content-Type の「;」以降（codecs等）を捨てるため audio/mp4・audio/webm は現状だと再生不可（C系で対応予定）。Ogg(audio/ogg)は未対応。送信の重なりは「新しい方に乗り換え」が現仕様（選択式にする案を利用者へ提示）。
 - 2026-12-04: W1〜W5完了（a6257e8、CI #55緑・SonarQube緑）。FLACは視聴ページ側のWebAudio（ミラー・途中参加も可。Ogg FLACは未対応）。
 - 2026-12-04: 利用者の実機確認でV1〜V3はOK。追加要望W1〜W5を登録（フォーカスの点線・中継中の未反映表示・FLAC・確認項目の数）。
 - 2026-12-03: V1〜V4完了（4b10e89、CI #54緑・SonarQube緑）。クライアント証明書は不要と回答し第12章10に記録。
