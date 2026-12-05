@@ -153,7 +153,7 @@ internal static class MirrorTests
         // ミラーは既定で視聴ページを配信しない（ページは404。WebSocketの経路だけある）
         var m0o = new EngineOptions
         {
-            ViewPort = FreePort(), UpstreamUrl = $"http://127.0.0.1:{o1.ViewPort}/", MaxViewers = 5, UpstreamRetryMs = 200,
+            ViewPort = FreePort(), UpstreamUrl = $"http://127.0.0.1:{FreePort()}/", MaxViewers = 5, UpstreamRetryMs = 200,   // 上流は存在しなくてよい（元の視聴者数を変えない）
             Access = new AccessOptions { RateMaxRequests = 0, MaxConnPerClient = 0 },
         };
         await using (var m0 = new RelayEngine(m0o))
