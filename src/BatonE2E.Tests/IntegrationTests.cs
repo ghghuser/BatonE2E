@@ -159,6 +159,54 @@ internal static class IntegrationTests
         _ = vtask;
     }
 
+    /// <summary>送信が重なったとき: 既定は新しい接続に乗り換え、KeepFirstSourceなら後から来た接続を断る。</summary>
+    public static async Task ConflictAsync()
+    {
+        AppLog.ToConsole = false;
+        var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes("source:" + SrcPw));
+        string Head() => $"PUT /m HTTP/1.1\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/mpeg\r\nTransfer-Encoding: chunked\r\n\r\n";
+        foreach (var keep in new[] { false, true })
+        {
+            var o = new EngineOptions
+            {
+                SourcePort = FreePort(), ViewPort = FreePort(), SourcePassword = SrcPw, ViewPassword = ViewPw,
+                Iterations = 100_000, ChunkSize = 1024, MaxViewers = 2, Mount = "/m", KeepFirstSource = keep,
+                Access = new AccessOptions { RateMaxRequests = 0, MaxConnPerClient = 0 },
+                CertDir = Path.Combine(Path.GetTempPath(), "baton-it-" + Guid.NewGuid().ToString("N")),
+            };
+            await using var eng = new RelayEngine(o);
+            await eng.StartAsync();
+            var label = keep ? "最初を保つ" : "乗り換え";
+
+            using var a = new TcpClient();
+            await a.ConnectAsync("127.0.0.1", o.SourcePort);
+            var sa = a.GetStream();
+            await sa.WriteAsync(Encoding.Latin1.GetBytes(Head()));
+            var buf = new byte[1024];
+            using var c1 = new CancellationTokenSource(5000);
+            var n = await sa.ReadAsync(buf, c1.Token);
+            T.Check($"結合(送信の重なり/{label}): 最初の接続は200", Encoding.Latin1.GetString(buf, 0, n).StartsWith("HTTP/1.1 200"));
+            await WaitAsync(() => eng.Stats.SourceActive);
+
+            var rb = await SendAsync(o.SourcePort, Head(), Array.Empty<byte>());
+            if (keep)
+            {
+                T.Check($"結合(送信の重なり/{label}): 後から来た接続は403で断る", rb.StartsWith("HTTP/1.0 403"));
+                await sa.WriteAsync(Encoding.ASCII.GetBytes("5\r\nhello\r\n"));
+                await sa.FlushAsync();
+                T.Check($"結合(送信の重なり/{label}): 最初の接続は送信中のまま", a.Connected && eng.Stats.SourceActive);
+            }
+            else
+            {
+                T.Check($"結合(送信の重なり/{label}): 後から来た接続は200で受け付ける", rb.StartsWith("HTTP/1.1 200"));
+                using var c2 = new CancellationTokenSource(5000);
+                var closed = false;
+                try { closed = await sa.ReadAsync(buf, c2.Token) == 0; } catch (IOException) { closed = true; }
+                T.Check($"結合(送信の重なり/{label}): 古い接続は切られる", closed);
+            }
+        }
+    }
+
     internal static byte[] Chunked(byte[] d)
     {
         var ms = new MemoryStream();

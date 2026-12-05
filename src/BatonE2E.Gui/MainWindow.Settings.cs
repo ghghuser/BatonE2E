@@ -21,7 +21,7 @@ public partial class MainWindow
     private TextBox tbSrcBind = null!, tbSrcPort = null!, tbViewPort = null!, tbViewPath = null!, tbMount = null!, tbPageTitle = null!,
         tbMaxViewers = null!, tbSrcPass = null!, tbViewPass = null!, tbConnLimit = null!, tbRateWin = null!, tbRateMax = null!,
         tbRateBan = null!, tbDeny = null!;
-    private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!;
+    private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
     private ComboBox cbLang = null!;
     private TextBox tbMirrorNo = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
     private TextBlock tbMirrorPreview = null!;
@@ -100,6 +100,9 @@ public partial class MainWindow
         Row("gui.set.tls", HPanel(rbTlsAuto, rbTlsOn, rbTlsOff), "gui.tip.tls", "SourceTls");
         chkAnyUser = Check(Loc.Get("gui.set.anyuser"));
         Row("", chkAnyUser, "gui.tip.anyuser");
+        rbConflictNew = Segment(Loc.Get("gui.conflict.new"), "conflict");
+        rbConflictKeep = Segment(Loc.Get("gui.conflict.keep"), "conflict");
+        Row("gui.set.conflict", Segmented(rbConflictNew, rbConflictKeep), "gui.tip.conflict", "KeepFirstSource");
 
         Group("gui.grp.access");
         tbConnLimit = Txt(100);
@@ -458,6 +461,8 @@ public partial class MainWindow
         rbTlsOn.IsChecked = s.SourceTls == "on";
         rbTlsOff.IsChecked = s.SourceTls == "off";
         chkAnyUser.IsChecked = s.AcceptAnySourceUser;
+        rbConflictNew.IsChecked = !s.KeepFirstSource;
+        rbConflictKeep.IsChecked = s.KeepFirstSource;
         tbConnLimit.Text = s.MaxConnPerClient.ToString();
         tbRateWin.Text = s.RateWindowSec.ToString();
         tbRateMax.Text = s.RateMaxRequests.ToString();
@@ -509,6 +514,7 @@ public partial class MainWindow
             ViewPassword = tbViewPass.Text,
             SourceTls = rbTlsOn.IsChecked == true ? "on" : rbTlsOff.IsChecked == true ? "off" : "auto",
             AcceptAnySourceUser = chkAnyUser.IsChecked == true,
+            KeepFirstSource = rbConflictKeep.IsChecked == true,
             MaxConnPerClient = Num(tbConnLimit, "MaxConnPerClient", "gui.set.connlimit", 0, 1000),
             RateWindowSec = Num(tbRateWin, "RateWindowSec", "gui.set.rate", 0, 3600),
             RateMaxRequests = Num(tbRateMax, "RateMaxRequests", "gui.set.rate", 0, 100000),

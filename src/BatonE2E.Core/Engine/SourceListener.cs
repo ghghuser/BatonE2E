@@ -159,6 +159,13 @@ internal sealed partial class SourceListener : IAsyncDisposable
                 AppLog.Warn(Loc.Get("log.source.mount", Sanitize(req.Target), _o.Mount));
 
             mine = BeginSession(ct);
+            if (mine == null)
+            {
+                // 「最初の接続を保つ」設定: すでに送信中なので、後から来た接続は断る
+                AppLog.Warn(Loc.Get("log.source.busy"));
+                await WriteAsync(stream, "HTTP/1.0 403 Forbidden\r\n\r\n", ct);
+                return;
+            }
             var sct = mine.Token;
 
             if (req.Header("Expect")?.Contains("100-continue", StringComparison.OrdinalIgnoreCase) == true)
@@ -261,19 +268,20 @@ internal sealed partial class SourceListener : IAsyncDisposable
             "<?xml version=\"1.0\"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>", ct);
     }
 
-    private CancellationTokenSource BeginSession(CancellationToken outer)
+    private CancellationTokenSource? BeginSession(CancellationToken outer)
     {
-        var s = CancellationTokenSource.CreateLinkedTokenSource(outer);
         lock (_lock)
         {
+            if (_active != null && _o.KeepFirstSource) return null;
+            var s = CancellationTokenSource.CreateLinkedTokenSource(outer);
             if (_active != null)
             {
                 AppLog.Info(Loc.Get("log.source.takeover"));
                 try { _active.Cancel(); } catch (ObjectDisposedException) { }
             }
             _active = s;
+            return s;
         }
-        return s;
     }
 
     private void EndSession(CancellationTokenSource? s)

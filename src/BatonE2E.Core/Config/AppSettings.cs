@@ -40,6 +40,8 @@ public sealed class AppSettings
     /// <summary>auto / off / on</summary>
     public string SourceTls { get; set; } = "auto";
     public bool AcceptAnySourceUser { get; set; }
+    /// <summary>送信が重なったとき、最初の接続を保つ（後から来た接続は断る）。false＝新しい接続に乗り換える。</summary>
+    public bool KeepFirstSource { get; set; }
     /// <summary>ログをファイル（exeの横）にも保存する。</summary>
     public bool LogToFile { get; set; }
     /// <summary>最小化したらタスクトレイへ入れる（タスクバーから消える）。</summary>
@@ -404,6 +406,7 @@ public sealed class AppSettings
             MaxViewers = MaxViewers,
             PageTitle = PageTitle,
             AcceptAnySourceUser = AcceptAnySourceUser,
+            KeepFirstSource = KeepFirstSource,
             SourceTls = Enum.Parse<SourceTlsMode>(SourceTls, true),
             UpstreamUrl = IsMirror ? UpstreamUrl : "",
             MirrorNumber = MirrorNumber,

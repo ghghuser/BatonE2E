@@ -20,6 +20,8 @@ public sealed class EngineOptions
     public bool RegenCert { get; set; }
     /// <summary>ユーザー名を問わずに受け付ける（配信ソフトにユーザー名欄がない場合の逃げ道。パスワードは必ず検査）。</summary>
     public bool AcceptAnySourceUser { get; set; }
+    /// <summary>送信が重なったとき、最初の接続を保ち、後から来た接続を断る（既定はfalse＝新しい接続に乗り換える）。</summary>
+    public bool KeepFirstSource { get; set; }
     /// <summary>視聴ページの題名・見出し。既定ではアプリ名を出さない。</summary>
     public string PageTitle { get; set; } = "ライブ配信";
     public string ViewBind { get; set; } = "127.0.0.1";

@@ -12,6 +12,7 @@ NotifyTests.Run();
 BandwidthTests.Run();
 CryptoTests.Run();
 await IntegrationTests.RunAsync();
+await IntegrationTests.ConflictAsync();
 await TlsTests.RunAsync();
 await AccessTests.RunAsync();
 await MirrorTests.RunAsync();
