@@ -237,7 +237,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 - ☑ W5 実機確認依頼（関係する項目のみ）。
 
 ### X. 利用者の追加要望（2026-12-05。W1〜W3は実機OK）
-- ☑ X1（コミット後にCI結果を記入）アイコンを新しい添付SVG（ピクセルアート）に差し替え（assets/icon-source.svg・BatonE2E.ico・tray-base.png）。
+- ☑ X1（9c8d69a、CI #56緑・SonarQube緑）アイコンを新しい添付SVG（ピクセルアート）に差し替え（assets/icon-source.svg・BatonE2E.ico・tray-base.png）。
 - （質問への回答のみ）Ogg FLACの対応方法／対応している音声形式の一覧／送信が重なったときの乗り換えの是非。実装は利用者の判断待ち（下の履歴参照）。
 
 ### B. ミラーの根本対策（第14章B）
