@@ -52,6 +52,8 @@ public sealed class EngineOptions
     public List<string> AllowedMirrors { get; set; } = new();
     /// <summary>元: ミラーの許可の範囲。</summary>
     public MirrorPolicy MirrorPolicy { get; set; } = MirrorPolicy.Listed;
+    /// <summary>元: 視聴ページが登録ミラーへ先に接続する（既定はfalse＝元が先で、満員・不通ならミラー）。</summary>
+    public bool MirrorFirst { get; set; }
     /// <summary>ミラーが上流へ再接続するときの最初の待ち時間（以後は倍々、最大60秒）。</summary>
     public int UpstreamRetryMs { get; set; } = 2000;
 
@@ -87,6 +89,7 @@ public sealed class EngineOptions
             // 登録ミラー一覧と許可の範囲は元の設定。ミラーでは使わない
             AllowedMirrors = new List<string>();
             MirrorPolicy = MirrorPolicy.Listed;
+            MirrorFirst = false;
         }
         else
         {

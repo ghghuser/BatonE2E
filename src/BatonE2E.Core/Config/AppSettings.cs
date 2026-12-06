@@ -24,6 +24,8 @@ public sealed class AppSettings
     public string AllowedMirrors { get; set; } = "";
     /// <summary>ミラーの許可（元の設定）。listed=登録ミラーだけ（既定）／any=URLで指定されたミラーも確認のうえ許可。</summary>
     public string MirrorPolicy { get; set; } = "listed";
+    /// <summary>視聴ページの接続の順番（元の設定）。origin=元が先で、満員・不通なら登録ミラー（既定）／mirrors=登録ミラーが先。</summary>
+    public string MirrorOrder { get; set; } = "origin";
     public int SourcePort { get; set; } = 8000;
     /// <summary>sourceの待ち受けアドレス。127.0.0.1以外は外部公開（TLS必須・強いパスワード必須）。</summary>
     public string SourceBind { get; set; } = "127.0.0.1";
@@ -96,6 +98,7 @@ public sealed class AppSettings
         if (UpstreamUrl.Length > 2048) UpstreamUrl = "";
         AllowedMirrors ??= "";
         MirrorPolicy = MirrorPolicy == "any" ? "any" : "listed";
+        MirrorOrder = MirrorOrder == "mirrors" ? "mirrors" : "origin";
         if (SourcePort is < 1 or > 65535) SourcePort = 8000;
         SourceBind = System.Net.IPAddress.TryParse((SourceBind ?? "").Trim(), out var bindIp) ? bindIp.ToString() : "127.0.0.1";
         if (ViewPort is < 1 or > 65535) ViewPort = 8080;
@@ -413,6 +416,7 @@ public sealed class AppSettings
             MirrorServePage = IsMirror && MirrorServePage,
             AllowedMirrors = IsMirror ? new List<string>() : AllowedMirrorLines(),
             MirrorPolicy = !IsMirror && MirrorPolicy == "any" ? Engine.MirrorPolicy.Any : Engine.MirrorPolicy.Listed,
+            MirrorFirst = !IsMirror && MirrorOrder == "mirrors",
             SourcePassword = IsMirror ? "" : SourcePassword.Length > 0 ? SourcePassword : PassphraseGenerator.Generate(4, 4),
             ViewPassword = IsMirror ? "" : ViewPassword.Length > 0 ? ViewPassword : PassphraseGenerator.Generate(),
         };

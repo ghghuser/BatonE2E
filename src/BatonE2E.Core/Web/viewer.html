@@ -74,9 +74,9 @@ function setErr(t){$("err").textContent=t||"";}
 function setRun(on){const b=$("go");b.textContent=on?T.stop:T.play;b.setAttribute("aria-pressed",on?"true":"false");}
 function b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 
-// ---- 接続先: URLの #m=ミラー → 元が登録したミラー一覧 → このページの配信元（元）の順に試す
+// ---- 接続先: URLの #m=ミラー → このページの配信元（元） → 元が登録したミラー一覧 の順に試す（元の設定で、登録ミラーを元より先にもできる）
 const OPEN_MS=10000;   // 接続先が複数あるとき、1件あたりの待ち時間の上限
-let cands=[],ci=0,first=0,tried=0,joined=false,gen=0,openTimer=0,notes=[];
+let cands=[],originUrl="",ci=0,first=0,tried=0,joined=false,gen=0,openTimer=0,notes=[];
 const allowedM=new Set();   // 利用者が接続を了承した登録外ミラー
 function wsUrl(s){ // ws/wss の接続先だけを受け付けて「パス/ws」の形にそろえる。それ以外は null
   if(typeof s!=="string"||!s||s.length>2048)return null;
@@ -89,8 +89,8 @@ function wsUrl(s){ // ws/wss の接続先だけを受け付けて「パス/ws」
 function mirrorMeta(){ // ページに埋め込まれた登録ミラー一覧と許可の範囲（読めなければ「登録なし」）
   try{
     const j=JSON.parse(document.querySelector('meta[name="batone-mirrors"]').content);
-    return{list:(Array.isArray(j.mirrors)?j.mirrors:[]).slice(0,20).map(wsUrl).filter(x=>x),any:j.any===true};
-  }catch{return{list:[],any:false};}
+    return{list:(Array.isArray(j.mirrors)?j.mirrors:[]).slice(0,20).map(wsUrl).filter(x=>x),any:j.any===true,first:j.first===true};
+  }catch{return{list:[],any:false,first:false};}
 }
 function hashMirror(){
   const m=/[#&]m=([^&]*)/.exec(location.hash);if(!m)return null;
@@ -99,10 +99,10 @@ function hashMirror(){
 function routes(){
   const meta=mirrorMeta(),https=location.protocol==="https:",out=[];
   const origin=(https?"wss://":"ws://")+location.host+(location.pathname.endsWith("/")?location.pathname:location.pathname+"/")+"ws";
-  notes=[];
+  notes=[];originUrl=origin;
   const add=u=>{
     if(https&&u.startsWith("ws:")){if(!notes.includes(T.insecure))notes.push(T.insecure);return;}   // 混在コンテンツはブラウザが遮断する
-    if(u!==origin&&!out.includes(u))out.push(u);
+    if(!out.includes(u))out.push(u);
   };
   const h=hashMirror();
   if(h&&h!==origin){
@@ -111,14 +111,15 @@ function routes(){
     else if(https&&h.startsWith("ws:"))add(h);   // 接続できないので確認せず、除外の理由だけを表示
     else if(allowedM.has(h)||confirm(T.askm.replace("{0}",()=>h))){allowedM.add(h);add(h);}
   }
+  if(!meta.first)add(origin);
   meta.list.forEach(add);
-  out.push(origin);   // 元は常に最後
+  add(origin);
   return out;
 }
 function showVia(on){
   const e=$("via");if(!e)return;
   const t=notes.slice();
-  if(on&&ci<cands.length-1)t.unshift(T.via+new URL(cands[ci]).host);
+  if(on&&cands[ci]!==originUrl)t.unshift(T.via+new URL(cands[ci]).host);
   e.textContent=t.join("\n");
 }
 
@@ -345,7 +346,7 @@ function fail(e){
   if(stopped)return;
   stopped=true;closeWs();
   // ミラー経由で不正なデータを受けた場合、次の再生は次の接続先から（誤設定のミラーから抜け出せなくならないように）
-  if(ci<cands.length-1&&(e.message===T.badpw||e.message===T.tamper||e.message===T.hdr))first=ci=ci+1;
+  if(cands[ci]!==originUrl&&(e.message===T.badpw||e.message===T.tamper||e.message===T.hdr))first=ci=(ci+1)%cands.length;
   setErr(e.message);setStatus("","");showVia(false);setRun(false);
   $("retry").hidden = !e.retry;
 }

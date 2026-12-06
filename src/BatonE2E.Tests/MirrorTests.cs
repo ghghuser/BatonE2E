@@ -146,7 +146,7 @@ internal static class MirrorTests
         T.Check("ミラー結合: 決められたパス以外は404", other.StatusCode == System.Net.HttpStatusCode.NotFound);
         var opage = await http.GetStringAsync($"http://127.0.0.1:{o1.ViewPort}/");
         T.Check("ミラー結合: 元（通常モード）の題名はそのまま", opage.Contains("<title>ライブ配信</title>"));
-        T.Check("ミラー結合: 元のページに登録ミラー一覧が埋め込まれる", opage.Contains("name=\"batone-mirrors\"") && opage.Contains("wss://m1.example/live/ws") && opage.Contains("&quot;any&quot;:false")
+        T.Check("ミラー結合: 元のページに登録ミラー一覧が埋め込まれる", opage.Contains("name=\"batone-mirrors\"") && opage.Contains("wss://m1.example/live/ws") && opage.Contains("&quot;any&quot;:false") && opage.Contains("&quot;first&quot;:false")
             && !opage.Contains("{{MIRRORS}}"));
         T.Check("ミラー結合: ミラーのページには一覧を埋め込まない", mpage.Contains("&quot;mirrors&quot;:[]") && !mpage.Contains("m1.example"));
 

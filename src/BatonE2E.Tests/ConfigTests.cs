@@ -54,6 +54,9 @@ internal static class ConfigTests
             T.Check("ミラー設定: 自分自身を指すURLは保存不可", new AppSettings { Mode = "mirror", UpstreamUrl = "http://127.0.0.1:8080/", ViewPort = 8080 }.Check()?.Key == "gui.err.upstreamself");
             var md = new AppSettings();
             T.Check("ミラー対策の設定: 既定はページ配信オフ・一覧は空・登録ミラーだけ許可", !md.MirrorServePage && md.AllowedMirrors == "" && md.MirrorPolicy == "listed");
+            var mf = new AppSettings { MirrorOrder = "mirrors", ViewPassword = "abcdefgh" };
+            T.Check("接続の順番: 既定は元が先。「ミラーが先」はエンジンへ渡り、不正な値は元が先に戻る", md.MirrorOrder == "origin" && !md.ToEngineOptions().MirrorFirst
+                && mf.ToEngineOptions().MirrorFirst && new AppSettings { MirrorOrder = "x", ViewPassword = "abcdefgh" }.ToEngineOptions().MirrorFirst == false);
             var mn = new AppSettings { MirrorPolicy = "???", AllowedMirrors = null! };
             mn.Normalize();
             T.Check("ミラー対策の設定: 不正な許可の値は「登録だけ」に戻る", mn.MirrorPolicy == "listed" && mn.AllowedMirrors == "");
