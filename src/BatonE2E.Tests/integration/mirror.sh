@@ -3,7 +3,9 @@
 # 使い方: mirror.sh <listed|any>   環境変数: APP(ビルド先) WORK SRC_PASS VIEW_PASS（browser-mirror.mjsはカレントにある前提）
 set -uo pipefail
 phase="$1"
-O_VIEW=18180; O_SRC=18100; M_VIEW=18181; M_SRC=18101; DEAD=18199
+# 直前のフェーズのアプリが終了しきる前でも干渉しないよう、フェーズごとにポートを分ける
+off=0; [ "$phase" = any ] && off=300
+O_VIEW=$((18180+off)); O_SRC=$((18100+off)); M_VIEW=$((18181+off)); M_SRC=$((18101+off)); DEAD=18199
 M_URL="http://127.0.0.1:$M_VIEW/live-abc_mirror-1"
 pids=()
 cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; }
