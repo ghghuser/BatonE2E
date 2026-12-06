@@ -150,6 +150,10 @@ async function setMime(m){
   if(isFlac(m)||isOgg(m)){if(!(window.AudioContext||window.webkitAudioContext))throw new Fatal(T.unsup);flBegin(isOgg(m));mime=m;return;}
   FL.on=false;
   // MP3をそのまま受け付けないブラウザ（Firefox）では、MP4の入れ物に詰め替えて渡す
+  MX.wa=false;
+  if(isMp3(m)&&!MSE.isTypeSupported(m)&&!MSE.isTypeSupported(MP3_IN_MP4)&&(window.AudioContext||window.webkitAudioContext)){ // MSEで扱えないブラウザ: WebAudioで復号して再生する
+    MX.on=true;MX.wa=true;FL.hdr=new Uint8Array(0);FL.n=0;FL.next=0;FL.q=Promise.resolve();flSetup(0);mime=m;sbType="";return;
+  }
   MX.on=isMp3(m)&&!MSE.isTypeSupported(m)&&MSE.isTypeSupported(MP3_IN_MP4);
   const type=MX.on?MP3_IN_MP4:m;
   if(!MSE.isTypeSupported(type))throw new Fatal(unsupported(m));
@@ -166,7 +170,7 @@ const unsupported=m=>T.unsup+"（"+String(m).slice(0,60)+"）";
 // ---- MP3 → フラグメントMP4への詰め替え（音声の中身は変えない）
 const MP3_IN_MP4='audio/mp4; codecs="mp3"';
 const isMp3=m=>/^audio\/(mpeg|mp3)$/i.test(m);
-const MX={on:false,buf:new Uint8Array(0),key:"",seq:0,time:0};
+const MX={on:false,wa:false,buf:new Uint8Array(0),key:"",seq:0,time:0};
 const MP3_BR1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],MP3_BR2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
 function mp3Hdr(u,i){ // Layer III のフレーム先頭なら長さなどを返す。違えば null
   if(u[i]!==0xFF||(u[i+1]&0xE0)!==0xE0)return null;
@@ -221,6 +225,7 @@ function mp3Feed(p){ // 完結したフレームを約0.2秒分ずつまとめ�
   }
   if(!first){MX.buf=b.slice(i);return;}
   if(frames.length*first.samples<first.rate*0.2&&i+first.len*2+4>b.length){MX.buf=b.slice(start);return;}
+  if(MX.wa){let n=0;for(const f of frames)n+=f.length;const all=new Uint8Array(n);n=0;for(const f of frames){all.set(f,n);n+=f.length;}flPlay(all);MX.buf=b.slice(i);return;}
   const key=first.rate+"/"+first.ch+"/"+first.oti;
   if(key!==MX.key){MX.key=key;queue.push(mp4Init(first));}
   queue.push(mp4Segment(frames,first.samples));
@@ -401,7 +406,7 @@ async function onMsg(d){
 function resetMedia(){ // 再生側を作り直す（停止後に再生すると常に最新から始まる）
   const a=$("a");try{a.pause();}catch{}
   a.removeAttribute("src");a.load();flReset();
-  ms=null;sb=null;msReady=null;mime="";sbType="";MX.on=false;MX.seq=0;MX.time=0;mp3Restart();queue.length=0;needSync=true;autoPlayed=false;
+  ms=null;sb=null;msReady=null;mime="";sbType="";MX.on=false;MX.wa=false;MX.seq=0;MX.time=0;mp3Restart();queue.length=0;needSync=true;autoPlayed=false;
 }
 function closeWs(){ // 今の接続を捨てる（以後、その接続からの通知は無視する）
   gen++;clearTimeout(retryTimer);clearTimeout(openTimer);

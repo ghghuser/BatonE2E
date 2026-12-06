@@ -20,8 +20,10 @@ let failed = false;
 const check = (name, ok) => { console.log(`${ok ? 'OK  ' : 'NG  '}${name}`); if (!ok) failed = true; };
 const state = () => page.evaluate(() => {
   const a = document.getElementById('a');
-  return { t: a.currentTime, end: a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0, remux: MX.on,
-    status: document.getElementById('status').textContent, err: document.getElementById('err').textContent };
+  // MSEで扱えない場合はWebAudio経路(MX.wa)で再生するので、復号して並べた断片の数と再生位置で見る
+  const wa = MX.wa, t = wa ? (FL.n > 5 ? FL.ctx.currentTime : 0) : a.currentTime;
+  const end = wa ? FL.n * 0.2 : (a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0);
+  return { t, end, remux: MX.on, wa, n: FL.n, status: document.getElementById('status').textContent, err: document.getElementById('err').textContent };
 });
 try {
   await page.goto(base);
@@ -43,7 +45,7 @@ try {
   check('エラー表示なし', st.err === '');
   check('状態表示が「受信・再生中」', st.status.includes('受信・再生中'));
   check('バッファがたまり、再生位置が進む', st.t > 3 && st.end > 3);
-  if (force) check('MP4への詰め替え経路を通っている', st.remux === true);
+  if (force) check('MP4詰め替えまたはWebAudio経路を通っている', st.remux === true);
 } catch (e) {
   console.log('例外: ' + e.message); failed = true;
 }
