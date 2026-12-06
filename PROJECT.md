@@ -212,7 +212,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 
 ## 15. 進行台帳（中断しても続きから進めるための記録。コミットのたびに更新する）
 **使い方**: 再開したら、まず `git log --oneline | head` とこの台帳を突き合わせ、**最初の未完了(☐)項目から**進める。完了済み(☑)を作り直さない。着手前に ☐→「◐着手中(日時・内容)」に変え、コミット＆pushしてから実装する。1項目＝1コミット（大きければ分割して項目を増やす）。完了時に ☑＋コミット短縮ID＋CI結果を書く。CIが赤なら修正が終わるまで次へ進まない。docs/.md/.txtのみの変更ではCIは動かない。
-**状態の目安**: 最終確認時点 = 2026-12-05、CIは緑（SonarQubeも緑）。実機確認待ち: なし（X・Y・W・V・Uは実機OK）。次の未完了は B4。利用者への未回答の質問: なし。
+**状態の目安**: 最終確認時点 = 2026-12-05、CIは緑（SonarQubeも緑）。実機確認待ち: なし（X・Y・W・V・Uは実機OK）。次の未完了は B4（着手中）。利用者への未回答の質問: なし。
 
 ### A. プロファイル保存の統一（第14章A）
 - ☑ A1（dc1b603、CI緑）Core: `AppSettings`から全体設定（Language/Theme/LogToFile/MinimizeToTray/NotifySound/NotifySoundEnabled/CurrentProfile）を分け、`ProfileStore`を新構造に。旧config.jsonから「既定」プロファイルへの移行（移行前はbackupへ退避）。ProfileTests/ConfigTestsを更新・追加。CI緑。
@@ -254,8 +254,8 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 - ☑ B1（45cd14c、CI緑・SonarQube緑）Core: `EngineOptions/AppSettings` に MirrorServePage(既定false)、AllowedMirrors(元側の登録ミラー一覧)、MirrorPolicy(登録のみ=既定／誰でも)。Validate/Check/SecurityWarnings（ページ配信オン・「誰でも」は警告対象）。テスト。
 - ☑ B2（5f8918f・05bbecf、CI #61緑・SonarQube緑。GUIの鏡タブに「ミラーでも視聴ページを配信する」も前倒しで追加＝B4の一部）ViewerServer: ミラーは既定でWS専用（ページは404）。元はページへミラー一覧を埋め込む（`{{MIRRORS}}`等。無いカスタムviewer.htmlでも動くこと）。MirrorServePage=trueなら従来のページ配信。
 - ☑ B3（a0e400a、CI #62緑・SonarQube緑）viewer.html: 接続先の決定（`#m=` → 登録ミラー一覧 → 元）、満員/不通時のフェイルオーバー、https元→wsミラーのスキップと理由表示、登録外ミラー（「誰でも」モード）の警告つき確認。再受信ヘッダーで鍵再導出する既存挙動を壊さない。
-- ◐ B3b（着手中 2026-12-06）接続の順番を選べるようにする（利用者の指示: 既定は元が先。満員・不通ならミラー）。AppSettings.MirrorOrder=origin/mirrors、ページの埋め込みに first を追加。
-- ☐ B4 GUI（残り）: 中継タブに「ミラー一覧」「許可モード」「接続の順番」の入力欄。鏡タブの「ミラーでも視聴ページを配信する」はB2で追加済み（オンで警告）。ステータス画面の視聴URL表示（ミラーが既定でページを出さなくなったため、「視聴は元のURLから」などの案内へ見直す）。鏡タブ・ステータスの説明文（gui.tip.mode等に残る「ミラーが視聴ページを配信する」の記述）の更新。ja/en.ini。
+- ☑ B3b（89f0a1b、CI #63緑・SonarQube緑）接続の順番を選べるようにする（利用者の指示: 既定は元が先。満員・不通ならミラー）。AppSettings.MirrorOrder=origin/mirrors、ページの埋め込みに first を追加。
+- ◐ B4（着手中 2026-12-06）GUI（残り）: 中継タブに「ミラー一覧」「許可モード」「接続の順番」の入力欄。鏡タブの「ミラーでも視聴ページを配信する」はB2で追加済み（オンで警告）。ステータス画面の視聴URL表示（ミラーが既定でページを出さなくなったため、「視聴は元のURLから」などの案内へ見直す）。鏡タブ・ステータスの説明文（gui.tip.mode等に残る「ミラーが視聴ページを配信する」の記述）の更新。ja/en.ini。
 - ☐ B5 テスト: Playwrightで「元＋ミラー＋ブラウザ」（ミラー経由再生・登録外の拒否/警告・フェイルオーバー）をCIの結合に追加。
 - ☐ B6 PROJECT.md更新、CI緑、実機確認依頼。セキュリティ確認（悪意あるミラーが返すヘッダー・`#m=`の入力検証）。
 
