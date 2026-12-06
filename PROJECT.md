@@ -169,7 +169,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 6b. （候補・利用者の判断待ち）ステータスに「視聴者用URL（公開URL）」欄。トンネルは外部サービスなので一般には取得できない。ただしngrokは手元のAPI（127.0.0.1:4040）、Tailscale Funnelは`tailscale funnel status`で取れる可能性があり、サービスごとの個別対応になる。現状は説明文（「暗号化する場合、公開は"https必須のトンネリングサービス"で視聴ポートを中継します。」）のみ。
 7. P5（復号ヘルパー）→ P5.5（入力アダプタ。RTMP等は外部ffmpeg経由を想定）→ 任意（Argon2id、iPhone Safari検証）。
 7b. source受け口に認証失敗の回数制限が無い（視聴側のアクセス制御はsourceに適用されない）。外部公開やトンネルでsourceポートを出すと総当たりされるため、制限の追加を検討。
-7c. 視聴ポート自体のTLS対応（現状はhttpのみ。httpsに対応していないトンネルを使う場合や、Funnelを介さず直接公開する場合に必要。tools/funnel/*_tls_start.bat はその将来用）。
+7c. （台帳Tで実装予定）視聴ポート自体のTLS対応（現状はhttpのみ。httpsに対応していないトンネルを使う場合や、Funnelを介さず直接公開する場合に必要。tools/funnel/*_tls_start.bat はその将来用）。
 8. SHA固定（残りのAction）。1ファイル200行前後の分割（MainWindow.xaml.cs・MainWindow.Settings.cs・SourceListener.cs・AccessControl.cs）。
 9. 最終レビュー（動作・セキュリティ・バグを数回に分けて）。
 10. （検討済み・現状は不要）クライアント証明書の要求（mTLS）: 配信ソフト側はOBS/BUTT等の多くが非対応、視聴側はブラウザ＋トンネル（TLSがトンネルで終わる）では使えず、認証はパスワード（配信側）と暗号鍵（視聴側）で足りる。配信ソフトが対応していて、受け口をインターネットへ直接公開する運用の要望が出たら、受け口(TLS)のオプションとして追加を再検討。
@@ -266,6 +266,10 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 
 ### Z. 実配信テストの不具合（2026-12-06。B5より先に対応）
 - ☑ Z1（30891b9、CI#71 緑）MP3がAndroid 17のFirefox Betaで再生できない件。MSEのaudio/mpegが使えないブラウザには、(1) MP3フレームをフラグメントMP4へ詰め替えてMSEへ、(2) それも不可ならWebAudioで復号して再生、の順で対応。CIのFirefoxは起動直後だけ『MP4+MP3可』と誤答し1秒後に不可へ変わる（デコーダ無し）ため、CIでは(2)の経路が通ることを確認（実機での(1)は未確認）。※視聴ページのスクリプト変更のため、生成済みの ViewerPage/viewer.html は削除して作り直すこと。
+
+### T. 視聴ポートのTLS対応（利用者の決定 2026-12-07: B6のあと、Cの前に実装）
+- ☐ T1 Core: 視聴ポートのTLS（なし／自己署名／証明書ファイル指定）。EngineOptions・AppSettings・Validate/SecurityWarnings、テスト（CIでhttps/wssの視聴）。
+- ☐ T2 GUI（中継タブ）・ja/en.ini・Funnel用TLSあり版バッチの動作確認、PROJECT.md更新。実機確認依頼。
 
 ### C. 動画対応（第14章C）
 - ☐ C1 受け口のmime整理（audio/mpeg以外のログ警告を形式別に）。
