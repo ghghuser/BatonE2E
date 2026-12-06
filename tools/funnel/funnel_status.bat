@@ -1,6 +1,6 @@
 @echo off
 chcp 932 >nul
-setlocal
+setlocal enabledelayedexpansion
 title Tailscale Funnel の現在の状態
 
 rem ============================================================
@@ -21,45 +21,50 @@ if errorlevel 1 (
   )
 )
 
-set "OUT=%TEMP%\funnel_status_%RANDOM%.txt"
-"%TS%" funnel status > "%OUT%" 2>&1
+set "ON=0"
+set "TAILNET=0"
+set "NONE=0"
+set "P443=0"
+set "P8443=0"
+set "P10000=0"
+set "RAW="
+set "N=0"
+
+for /f "usebackq delims=" %%L in (`"%TS%" funnel status 2^>^&1`) do (
+  set "L=%%L"
+  set /a N+=1
+  set "LINE!N!=%%L"
+  if not "!L:Funnel on=!"=="!L!" set "ON=1"
+  if not "!L:Available on the internet=!"=="!L!" set "ON=1"
+  if not "!L:tailnet only=!"=="!L!" set "TAILNET=1"
+  if not "!L:No serve config=!"=="!L!" set "NONE=1"
+  if not "!L:https://=!"=="!L!" (
+    if not "!L::8443=!"=="!L!" (set "P8443=1") else (
+      if not "!L::10000=!"=="!L!" (set "P10000=1") else (set "P443=1")
+    )
+  )
+)
 
 echo ===== 現在の状態 =====
-findstr /c:"Funnel on" "%OUT%" >nul
-if not errorlevel 1 (
+if "%ON%"=="1" (
   echo [公開中] インターネットへ公開されています。
   echo.
   echo 公開されている外向きポート:
-  findstr /c:":443 " "%OUT%" >nul && echo   - 443番
-  findstr /c:":8443" "%OUT%" >nul && echo   - 8443番
-  findstr /c:":10000" "%OUT%" >nul && echo   - 10000番
-  echo.
-  echo 公開アドレスと転送先:
-  findstr /c:"https://" /c:"proxy" "%OUT%"
+  if "!P443!"=="1" echo   - 443番
+  if "!P8443!"=="1" echo   - 8443番
+  if "!P10000!"=="1" echo   - 10000番
   echo.
   echo 止めるには、公開用の窓（funnel_..._start）を閉じてください。
-  goto :end
-)
-findstr /c:"tailnet only" "%OUT%" >nul
-if not errorlevel 1 (
+) else if "%TAILNET%"=="1" (
   echo [非公開] 外部には公開されていません（自分のTailscale内だけで見える設定が残っています）。
-  goto :raw
-)
-findstr /i /c:"No serve config" "%OUT%" >nul
-if not errorlevel 1 (
+) else if "%NONE%"=="1" (
   echo [非公開] Funnelは動いていません。インターネットへは公開されていません。
-  goto :end
+) else (
+  echo [不明] 状態を判定できませんでした。下の原文を確認してください。
 )
-echo [不明] 状態を判定できませんでした。下の原文を確認してください。
-
-:raw
 echo.
-echo ----- Tailscaleの原文 -----
-type "%OUT%"
-echo ---------------------------
-
-:end
-del "%OUT%" >nul 2>&1
-echo =======================
+echo ----- Tailscaleの原文（公開アドレス・転送先もここに出ます） -----
+for /l %%I in (1,1,%N%) do echo !LINE%%I!
+echo -----------------------------------------------------------------
 echo.
 pause
