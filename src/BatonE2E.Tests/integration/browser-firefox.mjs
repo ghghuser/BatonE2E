@@ -39,6 +39,10 @@ try {
 } catch (e) {
   console.log('例外: ' + e.message); failed = true;
 }
-if (failed) console.log(logs.join('\n'));
+if (failed) {
+  console.log('診断: ' + JSON.stringify(await page.evaluate(() => ({ isMp3: isMp3('audio/mpeg'), mpeg: MSE.isTypeSupported('audio/mpeg'), mp4: MSE.isTypeSupported(MP3_IN_MP4), same: MSE === window.MediaSource,
+    mime, sbType, on: MX.on, seq: MX.seq, queue: queue.length, ready: ms && ms.readyState, mediaError: document.getElementById('a').error && document.getElementById('a').error.message }))));
+  console.log(logs.join('\n'));
+}
 await browser.close();
 process.exit(failed ? 1 : 0);
