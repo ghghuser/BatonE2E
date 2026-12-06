@@ -85,16 +85,20 @@ jobs:
             sleep 1
           done
           exit $fail
-      - name: Chromiumで実再生
+      - name: Chromium・Firefoxで実再生
         run: |
           cd "$RUNNER_TEMP/work" && npm init -y >/dev/null && npm i --ignore-scripts playwright@1.49.1 >/dev/null
-          npx --no-install playwright install --with-deps chromium >/dev/null
+          npx --no-install playwright install --with-deps chromium firefox >/dev/null
           ffmpeg -loglevel error -re -stream_loop -1 -f lavfi -i "sine=frequency=440" -t 120 -ar 44100 -ac 2 -b:a 96k \
             -f mp3 -content_type audio/mpeg "icecast://source:$SRC_PASS@127.0.0.1:$SRC_PORT/stream" &
           fpid=$!; sleep 2
           cp "$GITHUB_WORKSPACE/src/BatonE2E.Tests/integration/browser.mjs" .
           node browser.mjs \
             "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS" "テスト配信"; rc=$?
+          # Firefox: そのままの再生と、MP4への詰め替え経路（audio/mpegを受け付けないブラウザ向け）
+          cp "$GITHUB_WORKSPACE/src/BatonE2E.Tests/integration/browser-firefox.mjs" .
+          if [ $rc -eq 0 ]; then node browser-firefox.mjs "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS"; rc=$?; fi
+          if [ $rc -eq 0 ]; then node browser-firefox.mjs "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS" remux; rc=$?; fi
           kill $fpid 2>/dev/null || true
           [ $rc -eq 0 ] || exit $rc
           # FLAC配信（MSE非対応のためWebAudio経路）

@@ -1,0 +1,44 @@
+// MP3配信を実ブラウザ(Firefox)で再生できるか確認する。
+// 使い方: node browser-firefox.mjs <baseUrl> <password> [remux]
+//   remux を付けると、audio/mpeg を受け付けないブラウザ(Android版Firefox等)を模して、MP4への詰め替え経路を必ず通す。
+import { firefox } from 'playwright';
+
+const [base, pw, mode] = process.argv.slice(2);
+const force = mode === 'remux';
+const browser = await firefox.launch({ headless: true, firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.block-webaudio': false } });
+const page = await browser.newPage();
+const logs = [];
+page.on('console', (m) => logs.push('console: ' + m.text()));
+page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+if (force) {
+  await page.addInitScript(() => {
+    const orig = window.MediaSource.isTypeSupported.bind(window.MediaSource);
+    window.MediaSource.isTypeSupported = (t) => (t === 'audio/mpeg' ? false : orig(t));
+  });
+}
+let failed = false;
+const check = (name, ok) => { console.log(`${ok ? 'OK  ' : 'NG  '}${name}`); if (!ok) failed = true; };
+const state = () => page.evaluate(() => {
+  const a = document.getElementById('a');
+  return { t: a.currentTime, end: a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0, remux: MX.on,
+    status: document.getElementById('status').textContent, err: document.getElementById('err').textContent };
+});
+try {
+  await page.goto(base);
+  console.log('対応状況: ' + JSON.stringify(await page.evaluate(() => ['audio/mpeg', 'audio/mp4; codecs="mp3"'].map((t) => [t, MediaSource.isTypeSupported(t)]))));
+  await page.fill('#pw', pw);
+  await page.click('#go');
+  const end = Date.now() + 45000;
+  let st = await state();
+  while (Date.now() < end && !(st.t > 3 && st.end > 3) && st.err === '') { await page.waitForTimeout(500); st = await state(); }
+  console.log('状態: ' + JSON.stringify(st));
+  check('エラー表示なし', st.err === '');
+  check('状態表示が「受信・再生中」', st.status.includes('受信・再生中'));
+  check('バッファがたまり、再生位置が進む', st.t > 3 && st.end > 3);
+  if (force) check('MP4への詰め替え経路を通っている', st.remux === true);
+} catch (e) {
+  console.log('例外: ' + e.message); failed = true;
+}
+if (failed) console.log(logs.join('\n'));
+await browser.close();
+process.exit(failed ? 1 : 0);
