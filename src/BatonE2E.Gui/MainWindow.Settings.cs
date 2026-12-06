@@ -24,6 +24,9 @@ public partial class MainWindow
     private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
     private ComboBox cbLang = null!;
     private TextBox tbMirrorNo = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
+    private TextBox tbMirrorList = null!;
+    private TextBlock tbMirrorListWarn = null!;
+    private RadioButton rbPolicyListed = null!, rbPolicyAny = null!, rbOrderOrigin = null!, rbOrderMirrors = null!;
     private TextBlock tbMirrorPreview = null!;
     private Border _notifyModeBox = null!;
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
@@ -122,6 +125,30 @@ public partial class MainWindow
         tbDeny.FontFamily = new FontFamily("Consolas, MS Gothic");
         Row("gui.set.deny", tbDeny, "gui.tip.deny", "DenyRules");
 
+        // このPCが「元」のとき、視聴ページが使うミラー
+        Group("gui.grp.usemirrors");
+        tbMirrorList = Txt(420);
+        tbMirrorList.AcceptsReturn = true;
+        tbMirrorList.TextWrapping = TextWrapping.NoWrap;
+        tbMirrorList.Height = 70;
+        tbMirrorList.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        tbMirrorList.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        tbMirrorList.VerticalContentAlignment = VerticalAlignment.Top;
+        tbMirrorList.FontFamily = new FontFamily("Consolas, MS Gothic");
+        tbMirrorList.TextChanged += (_, _) => UpdateMirrorListWarn();
+        tbMirrorListWarn = new TextBlock { TextWrapping = TextWrapping.Wrap, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        tbMirrorListWarn.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
+        var listBox = new StackPanel();   // 注意書きは入力欄のすぐ下に（出ていない間は行を広げない）
+        listBox.Children.Add(tbMirrorList);
+        listBox.Children.Add(tbMirrorListWarn);
+        Row("gui.set.mirrorlist", listBox, "gui.tip.mirrorlist", "AllowedMirrors", MirrorUrl.MaxListed);
+        rbOrderOrigin = Segment(Loc.Get("gui.order.origin"), "morder");
+        rbOrderMirrors = Segment(Loc.Get("gui.order.mirrors"), "morder");
+        Row("gui.set.mirrororder", Segmented(rbOrderOrigin, rbOrderMirrors), "gui.tip.mirrororder");
+        rbPolicyListed = Segment(Loc.Get("gui.policy.listed"), "mpolicy");
+        rbPolicyAny = Segment(Loc.Get("gui.policy.any"), "mpolicy");
+        Row("gui.set.mirrorpolicy", Segmented(rbPolicyListed, rbPolicyAny), "gui.tip.mirrorpolicy");
+
         // ===== 鏡タブ（別のBatonE2Eから受けて中継する設定） =====
         UseForm(gMirror, 2);
         Group("gui.grp.mirror");
@@ -218,6 +245,15 @@ public partial class MainWindow
         if (MirrorUrl.ToWebSocketUri(tbUpstream.Text) == null) { tbMirrorPreview.Text = "—"; return; }
         var n = int.TryParse(tbMirrorNo.Text.Trim(), out var v) ? Math.Clamp(v, 1, 99) : 1;
         tbMirrorPreview.Text = Loc.Get("gui.mirror.preview", MirrorUrl.MirrorViewPath(tbUpstream.Text, n), Loc.Get("gui.mirror.suffix", n));
+    }
+
+    /// <summary>ミラー一覧に http / ws の行があれば、https の視聴ページからは使えないことを知らせる。</summary>
+    private void UpdateMirrorListWarn()
+    {
+        var insecure = tbMirrorList.Text.Split('\n').Select(l => l.Trim())
+            .Any(l => l.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || l.StartsWith("ws://", StringComparison.OrdinalIgnoreCase));
+        tbMirrorListWarn.Text = insecure ? Loc.Get("gui.warn.mirrorinsecure") : "";
+        tbMirrorListWarn.Visibility = insecure ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>通知音がオフのときは、音のファイル欄を灰色にする。</summary>
@@ -464,6 +500,11 @@ public partial class MainWindow
         rbTlsOff.IsChecked = s.SourceTls == "off";
         chkAnyUser.IsChecked = s.AcceptAnySourceUser;
         chkMirrorPage.IsChecked = s.MirrorServePage;
+        tbMirrorList.Text = s.AllowedMirrors.Replace("\r", "").Replace("\n", "\r\n");
+        rbOrderOrigin.IsChecked = s.MirrorOrder != "mirrors";
+        rbOrderMirrors.IsChecked = s.MirrorOrder == "mirrors";
+        rbPolicyListed.IsChecked = s.MirrorPolicy != "any";
+        rbPolicyAny.IsChecked = s.MirrorPolicy == "any";
         rbConflictNew.IsChecked = !s.KeepFirstSource;
         rbConflictKeep.IsChecked = s.KeepFirstSource;
         tbConnLimit.Text = s.MaxConnPerClient.ToString();
@@ -502,10 +543,10 @@ public partial class MainWindow
             MirrorNumber = Num(tbMirrorNo, "MirrorNumber", "gui.set.mirrorno", 1, 99),
             Mode = rbModeMirror.IsChecked == true ? "mirror" : "relay",
             UpstreamUrl = tbUpstream.Text,
-            // 画面の欄はまだ無いので、読み込んだ値を保つ（欄を作るときに置き換える）
             MirrorServePage = chkMirrorPage.IsChecked == true,
-            AllowedMirrors = _set?.AllowedMirrors ?? "",
-            MirrorPolicy = _set?.MirrorPolicy ?? "listed",
+            AllowedMirrors = tbMirrorList.Text.Replace("\r", ""),
+            MirrorPolicy = rbPolicyAny.IsChecked == true ? "any" : "listed",
+            MirrorOrder = rbOrderMirrors.IsChecked == true ? "mirrors" : "origin",
             SourceBind = tbSrcBind.Text,
             SourcePort = Num(tbSrcPort, "SourcePort", "gui.set.srcport", 1, 65535),
             ViewPort = Num(tbViewPort, "ViewPort", "gui.set.viewport", 1, 65535),
@@ -545,7 +586,7 @@ public partial class MainWindow
         tbUpstream.IsEnabled = mirror;
         tbMirrorNo.IsEnabled = mirror;
         // ミラーでは視聴ページのパス・題名は自動で決まるので、これらも使わない
-        foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate })
+        foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate, tbMirrorList, rbOrderOrigin, rbOrderMirrors, rbPolicyListed, rbPolicyAny })
             c.IsEnabled = !mirror;
         UpdateSourceCard();
     }

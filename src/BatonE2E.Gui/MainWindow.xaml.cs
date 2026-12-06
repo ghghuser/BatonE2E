@@ -372,10 +372,12 @@ public partial class MainWindow : Window
             _vSrvTls.Text = Loc.Get(o.SourceTls switch { SourceTlsMode.Off => "gui.tls.off", SourceTlsMode.On => "gui.tls.on", _ => "gui.tls.auto" });
             _vSrvFp.Text = eng.SourceCertFingerprintColon ?? "—";
         }
-        _vViewUrl.Text = $"http://127.0.0.1:{o.ViewPort}{o.ViewPath}";
+        // ミラーは既定で視聴ページを配信しないので、開けないURLは表示しない
+        var noPage = o.IsMirror && !o.MirrorServePage;
+        _vViewUrl.Text = noPage ? Loc.Get("gui.val.nopage") : $"http://127.0.0.1:{o.ViewPort}{o.ViewPath}";
         _vViewPass.Text = o.IsMirror ? Loc.Get("gui.val.samepw") : o.ViewPassword;
         tbRegen.Text = eng.SourceCertRegenerated ? Loc.Get("gui.hint.regen") : "";
-        tbHint.Text = o.IsMirror ? Loc.Get("gui.hint.mirror") : "";
+        tbHint.Text = !o.IsMirror ? "" : Loc.Get(noPage ? "gui.hint.mirror.nopage" : "gui.hint.mirror", o.ViewPath);
         UpdateSourceCard();
         btnStartStop.Content = Loc.Get("gui.btn.stop");
         AppLog.Info(Loc.Get("gui.log.started"));
