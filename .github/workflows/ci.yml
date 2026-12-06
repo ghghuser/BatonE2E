@@ -117,7 +117,7 @@ jobs:
           fpid=$!; sleep 2
           node browser-flac.mjs "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS"; rc=$?
           kill $fpid 2>/dev/null || true; exit $rc
-      - name: ミラー結合（元＋ミラー＋Chromium: ミラー経由の再生・登録外の扱い・フェイルオーバー）
+      - name: 'ミラー結合（元＋ミラー＋Chromium、ミラー経由の再生・登録外の扱い・フェイルオーバー）'
         env:
           WORK: ${{ runner.temp }}/work
         run: |
