@@ -117,12 +117,25 @@ jobs:
           fpid=$!; sleep 2
           node browser-flac.mjs "http://127.0.0.1:$VIEW_PORT/live-abc" "$VIEW_PASS"; rc=$?
           kill $fpid 2>/dev/null || true; exit $rc
+      - name: ミラー結合（元＋ミラー＋Chromium: ミラー経由の再生・登録外の扱い・フェイルオーバー）
+        env:
+          WORK: ${{ runner.temp }}/work
+        run: |
+          cd "$RUNNER_TEMP/work"
+          cp "$GITHUB_WORKSPACE/src/BatonE2E.Tests/integration/browser-mirror.mjs" .
+          export APP="$RUNNER_TEMP/app"
+          for ph in listed any; do
+            echo "::group::mirror-$ph"
+            bash "$GITHUB_WORKSPACE/src/BatonE2E.Tests/integration/mirror.sh" $ph || { echo "::endgroup::"; exit 1; }
+            echo "::endgroup::"
+            sleep 2
+          done
       - name: アプリのログ表示
         if: always()
         run: cat "$RUNNER_TEMP/work/app.log" || true
       - name: 失敗時の説明
         if: failure()
-        run: echo "::error::結合テスト失敗。どのシナリオ名で落ちたか（curl-put/curl-chunked/ffmpeg-icecast/raw-*/tls12/Chromium）とアプリのログを確認。シナリオ名ごとに送信形式が異なる。"
+        run: echo "::error::結合テスト失敗。どのシナリオ名で落ちたか（curl-put/curl-chunked/ffmpeg-icecast/raw-*/tls12/Chromium/mirror-listed/mirror-any）とアプリのログを確認。シナリオ名ごとに送信形式が異なる。"
 
   build:
     name: ビルド（Windows exe）

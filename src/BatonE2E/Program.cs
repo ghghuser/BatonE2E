@@ -63,6 +63,13 @@ internal static class Program
             RegenCert = args.Contains("--regen-cert"),
             AcceptAnySourceUser = args.Contains("--accept-any-source-user"),
             SourceTls = Enum.Parse<SourceTlsMode>(Opt(args, "--source-tls", "BATONE2E_SOURCE_TLS") ?? "auto", true),
+            // ミラー（CIの結合試験用）。--upstream を指定するとミラーとして起動する。
+            UpstreamUrl = Opt(args, "--upstream", "BATONE2E_UPSTREAM") ?? "",
+            MirrorNumber = int.Parse(Opt(args, "--mirror-number", "BATONE2E_MIRROR_NUMBER") ?? "1"),
+            MirrorServePage = args.Contains("--mirror-serve-page"),
+            AllowedMirrors = (Opt(args, "--allowed-mirrors", "BATONE2E_ALLOWED_MIRRORS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries).ToList(),
+            MirrorPolicy = Enum.Parse<MirrorPolicy>(Opt(args, "--mirror-policy", "BATONE2E_MIRROR_POLICY") ?? "listed", true),
+            MirrorFirst = args.Contains("--mirror-first"),
         };
 
         Console.WriteLine(AppInfo.Title);
