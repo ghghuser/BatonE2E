@@ -41,7 +41,7 @@ try {
 }
 if (failed) {
   console.log('診断: ' + JSON.stringify(await page.evaluate(() => ({ isMp3: isMp3('audio/mpeg'), mpeg: MSE.isTypeSupported('audio/mpeg'), mp4: MSE.isTypeSupported(MP3_IN_MP4), same: MSE === window.MediaSource,
-    mime, sbType, on: MX.on, seq: MX.seq, queue: queue.length, ready: ms && ms.readyState, mediaError: document.getElementById('a').error && document.getElementById('a').error.message }))));
+    val: MP3_IN_MP4, codes: [...MP3_IN_MP4].map(c=>c.charCodeAt(0)).join(',').length, probe: ['audio/mp4; codecs="mp3"','audio/mp4; codecs="mp4a.6B"','audio/mp4; codecs="mp4a.69"','audio/mp4; codecs="mp4a.40.2"','audio/mpeg'].map(t=>[t,MSE.isTypeSupported(t),MediaSource.isTypeSupported(t)]), eq: MP3_IN_MP4==='audio/mp4; codecs="mp3"', mime, sbType, on: MX.on, seq: MX.seq, queue: queue.length, ready: ms && ms.readyState, mediaError: document.getElementById('a').error && document.getElementById('a').error.message }))));
   console.log(logs.join('\n'));
 }
 await browser.close();
