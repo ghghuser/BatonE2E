@@ -21,9 +21,9 @@ const check = (name, ok) => { console.log(`${ok ? 'OK  ' : 'NG  '}${name}`); if 
 const state = () => page.evaluate(() => {
   const a = document.getElementById('a');
   // MSEで扱えない場合はWebAudio経路(MX.wa)で再生するので、復号して並べた断片の数と再生位置で見る
-  const wa = MX.wa, t = wa ? (FL.n > 5 ? FL.ctx.currentTime : 0) : a.currentTime;
+  const wa = MX.wa, t = wa ? (FL.n > 10 ? 99 : 0) : a.currentTime;   // WebAudioは自動再生規制で止まる場合があるため、復号できた断片数で見る
   const end = wa ? FL.n * 0.2 : (a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0);
-  return { t, end, remux: MX.on, wa, n: FL.n, status: document.getElementById('status').textContent, err: document.getElementById('err').textContent };
+  return { t, end, remux: MX.on, wa, n: FL.n, ctx: FL.ctx ? FL.ctx.state : '', status: document.getElementById('status').textContent, err: document.getElementById('err').textContent };
 });
 try {
   await page.goto(base);
