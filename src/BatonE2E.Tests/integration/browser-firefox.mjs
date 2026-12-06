@@ -26,6 +26,14 @@ const state = () => page.evaluate(() => {
 try {
   await page.goto(base);
   console.log('対応状況: ' + JSON.stringify(await page.evaluate(() => ['audio/mpeg', 'audio/mp4; codecs="mp3"'].map((t) => [t, MediaSource.isTypeSupported(t)]))));
+  for (const ms of [0, 1000, 3000]) {
+    await page.waitForTimeout(ms);
+    console.log(`時系列(+${ms}ms): ` + JSON.stringify(await page.evaluate(() => {
+      const r = { mp3mp4: MediaSource.isTypeSupported('audio/mp4; codecs="mp3"'), aac: MediaSource.isTypeSupported('audio/mp4; codecs="mp4a.40.2"'), canPlayMp3: document.createElement('audio').canPlayType('audio/mpeg') };
+      try { const m = new MediaSource(); URL.createObjectURL(m); r.add = 'ok-ctor'; } catch (e) { r.add = String(e); }
+      return r;
+    })));
+  }
   await page.fill('#pw', pw);
   await page.click('#go');
   const end = Date.now() + 45000;
