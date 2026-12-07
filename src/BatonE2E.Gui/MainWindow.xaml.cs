@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
         tbBoxConn.Text = Loc.Get("gui.box.conn");
+        BuildTiles();
         tbTunnel.Text = Loc.Get("gui.hint.tunnel");
         _vSrvServer = AddRow(gSource, "gui.lbl.server");
         _vSrvPort = AddRow(gSource, "gui.lbl.port");
@@ -380,6 +381,7 @@ public partial class MainWindow : Window
             return;
         }
         _engine = eng;
+        _startedAt = DateTime.Now;
         _running = ns;
         if (ns.ProfileJson() != _set.ProfileJson())
         {
@@ -476,6 +478,7 @@ public partial class MainWindow : Window
             tbState.Text = Loc.Get("gui.state.stopped");
             tbState.Foreground = _textBrush;
             UpdatePill(null);
+            UpdateTiles(null);
             tbSource.Text = "";
             tbStats.Text = "";
             tbEnc.Text = "";
@@ -491,6 +494,7 @@ public partial class MainWindow : Window
         tbState.Text = Loc.Get(mirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running"));
         tbState.Foreground = live ? _okBrush : _textBrush;
         UpdatePill(eng);
+        UpdateTiles(eng);
         tbSource.Text = mirror ? UpstreamText(st, eng.Options) : live ? Loc.Get("gui.src.active", st.SourceMime) : Loc.Get("gui.src.waiting");
         tbStats.Text = Loc.Get("gui.stat.viewers.full", eng.Hub?.ViewerCount ?? 0, st.PeakViewers, st.TotalViewers) + "    "
                        + Loc.Get("gui.stat.bytes", st.BytesIn / 1024) + "    "
@@ -499,6 +503,69 @@ public partial class MainWindow : Window
         else if (st.CheckNg > 0) { tbEnc.Text = Loc.Get("gui.enc.ng", st.CheckNg); tbEnc.Foreground = _errBrush; }
         else if (st.Frames == 0) { tbEnc.Text = Loc.Get("gui.enc.idle"); tbEnc.Foreground = _textBrush; }
         else { tbEnc.Text = Loc.Get("gui.enc.ok", st.CheckOk); tbEnc.Foreground = _okBrush; }
+    }
+
+    // ---------- モニター（数値のタイル） ----------
+
+    private enum Tile { Viewers, Uptime, In, Out, Enc, Rejected }
+
+    private readonly Dictionary<Tile, (TextBlock Value, TextBlock Sub)> _tiles = new();
+    private DateTime _startedAt;
+
+    private void BuildTiles()
+    {
+        foreach (var (t, key) in new[] { (Tile.Viewers, "viewers"), (Tile.Uptime, "uptime"), (Tile.In, "in"), (Tile.Out, "out"), (Tile.Enc, "enc"), (Tile.Rejected, "rej") })
+        {
+            var cap = new TextBlock { Text = Loc.Get("gui.tile." + key) };
+            cap.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            var val = new TextBlock { FontSize = 22, FontWeight = FontWeights.SemiBold, Text = "—" };
+            var sub = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+            sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            var box = new StackPanel();
+            box.Children.Add(cap);
+            box.Children.Add(val);
+            box.Children.Add(sub);
+            var card = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 8), Child = box };
+            card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
+            ugTiles.Children.Add(card);
+            _tiles[t] = (val, sub);
+        }
+    }
+
+    private static string Bytes(long b) => b switch
+    {
+        < 1024L * 1024 => $"{b / 1024} KB",
+        < 1024L * 1024 * 1024 => $"{b / 1048576.0:0.0} MB",
+        _ => $"{b / 1073741824.0:0.00} GB",
+    };
+
+    private void SetTile(Tile t, string value, string sub = "", string? brushKey = null)
+    {
+        var (v, s) = _tiles[t];
+        v.Text = value;
+        s.Text = sub;
+        v.SetResourceReference(TextBlock.ForegroundProperty, brushKey ?? "TextBrush");
+    }
+
+    private void UpdateTiles(RelayEngine? eng)
+    {
+        if (eng == null)
+        {
+            foreach (var t in _tiles.Keys) SetTile(t, "—");
+            return;
+        }
+        var st = eng.Stats;
+        var up = DateTime.Now - _startedAt;
+        SetTile(Tile.Viewers, (eng.Hub?.ViewerCount ?? 0).ToString(), Loc.Get("gui.tile.viewers.sub", st.PeakViewers, st.TotalViewers));
+        SetTile(Tile.Uptime, up.TotalHours >= 24 ? $"{(int)up.TotalDays}d {up.Hours:00}:{up.Minutes:00}:{up.Seconds:00}" : $"{(int)up.TotalHours:00}:{up.Minutes:00}:{up.Seconds:00}");
+        SetTile(Tile.In, Bytes(st.BytesIn), Loc.Get("gui.tile.in.sub", st.Frames));
+        SetTile(Tile.Out, Bytes(st.BytesOut));
+        if (eng.Options.IsMirror) SetTile(Tile.Enc, Loc.Get("gui.tile.enc.mirror"));
+        else if (st.CheckNg > 0) SetTile(Tile.Enc, Loc.Get("gui.tile.enc.ng", st.CheckNg), "", "ErrBrush");
+        else if (st.Frames == 0) SetTile(Tile.Enc, Loc.Get("gui.tile.enc.idle"));
+        else SetTile(Tile.Enc, Loc.Get("gui.tile.enc.ok"), Loc.Get("gui.tile.enc.sub", st.CheckOk), "OkBrush");
+        var rej = st.Connections.RejectedTotal;
+        SetTile(Tile.Rejected, rej.ToString(), "", rej > 0 ? "WarnBrush" : null);
     }
 
     /// <summary>上部の常設の状態表示。どのタブ・欄を開いていても、中継中・ミラー中が分かる。</summary>
