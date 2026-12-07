@@ -490,7 +490,7 @@ try{if(window.CSS&&CSS.supports("-webkit-text-security","disc")){const e=$("pw")
   const e=$("pw"),on=sh.getAttribute("aria-pressed")!=="true";
   if(e.type==="password")e.type=on?"text":"password";else e.style.webkitTextSecurity=on?"none":"disc";
   sh.setAttribute("aria-pressed",String(on));
-  const a=$("eyeOn"),b=$("eyeOff");if(a&&b){a.hidden=on;b.hidden=!on;}
+  const a=$("eyeOn"),b=$("eyeOff");if(a&&b){a.toggleAttribute("hidden",on);b.toggleAttribute("hidden",!on);}   // SVG要素には hidden プロパティがないので属性で切り替える
   e.focus();});}
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"&&stopped)start();});
 // 音量（配信にシークは無いので、標準のコントロールは使わず音量だけを別に用意。iPhoneなど音量をページから変えられない端末では隠す）
