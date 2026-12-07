@@ -150,10 +150,11 @@ public sealed class AppSettings
                 if (SourcePassword.Length is > 0 and < EngineOptions.MinExternalSourcePasswordLength)
                     return Mk("gui.err.bindpass", "SourcePassword", EngineOptions.MinExternalSourcePasswordLength);
             }
-            var mirrors = MirrorUrl.ParseList(AllowedMirrorLines());
-            if (mirrors.BadLine != null) return Mk("gui.err.mirrorlist", "AllowedMirrors", mirrors.BadLine);
-            if (mirrors.Uris.Count > MirrorUrl.MaxListed) return Mk("gui.err.mirrormany", "AllowedMirrors", MirrorUrl.MaxListed);
         }
+        // 元に戻したときのために、ミラーモードでもミラー一覧は検査する
+        var mirrors = MirrorUrl.ParseList(AllowedMirrorLines());
+        if (mirrors.BadLine != null) return Mk("gui.err.mirrorlist", "AllowedMirrors", mirrors.BadLine);
+        if (mirrors.Uris.Count > MirrorUrl.MaxListed) return Mk("gui.err.mirrormany", "AllowedMirrors", MirrorUrl.MaxListed);
         if (NotifySound.Length > 0 && !SoundExtensions.Contains(Path.GetExtension(NotifySound).ToLowerInvariant()))
             return Mk("gui.err.soundext", "NotifySound");
         var rerr = AccessControl.ValidateRules(DenyRuleLines());

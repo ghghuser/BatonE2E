@@ -18,8 +18,12 @@ input[type=password],input[type=text]{width:100%;padding:.7rem;font-size:1rem;bo
 button{margin-top:.75rem;width:100%;padding:.75rem;font-size:1rem;border:0;border-radius:.4rem;background:var(--btn);color:var(--btnfg);cursor:pointer}
 button:hover{background:var(--btnh)}
 button:disabled{opacity:.5;cursor:default}
-.show{display:flex;align-items:center;gap:.4rem;margin:.5rem 0 0;font-size:.9rem;color:var(--sub);cursor:pointer}
-.show input{accent-color:var(--btn)}
+.pwbox{position:relative}
+.pwbox input{padding-right:2.8rem}
+button.eye{position:absolute;right:.3rem;top:50%;transform:translateY(-50%);margin:0;width:2.2rem;height:2.2rem;padding:0;display:flex;align-items:center;justify-content:center;background:none;color:var(--sub)}
+button.eye:hover{background:none;color:var(--fg)}
+.eye svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eye svg[hidden]{display:none}
 #status{color:var(--sub)} #status.ok{color:var(--fg)} #status.warn{color:var(--warn)}
 #err{color:var(--err);font-weight:600} #err:empty{display:none}
 #title{font-weight:600;word-break:break-all}
@@ -38,8 +42,13 @@ button:disabled{opacity:.5;cursor:default}
 <h1 id="h1">{{TITLE}}</h1>
 <div class="card">
   <label for="pw" id="lblPw">パスワード</label>
-  <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <label class="show"><input type="checkbox" id="pwShow"> 入力した文字を表示する</label>
+  <div class="pwbox">
+    <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="button" id="pwShow" class="eye" aria-label="パスワードを表示" aria-pressed="false" title="表示 / 非表示">
+      <svg id="eyeOn" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg id="eyeOff" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+    </button>
+  </div>
   <button id="go" aria-pressed="false">再生</button>
 </div>
 <div class="card">
@@ -477,8 +486,12 @@ $("go").onclick=()=>{if(stopped)start();else stopPlay();};
 $("retry").onclick=()=>{$("retry").hidden=true;setRun(true);stopped=false;tried=0;chain=Promise.resolve();connect();};
 // type=password ではブラウザが日本語入力(IME)を無効にするため、伏せ字表示に対応していれば文字入力欄を伏せ字にして使う
 try{if(window.CSS&&CSS.supports("-webkit-text-security","disc")){const e=$("pw");e.type="text";e.style.webkitTextSecurity="disc";e.setAttribute("autocomplete","off");}}catch{}
-{const sh=$("pwShow");if(sh)sh.addEventListener("change",()=>{ // 伏せ字の切り替え（変換中の文字を確かめられるように）
-  const e=$("pw");if(e.type==="password")e.type=sh.checked?"text":"password";else e.style.webkitTextSecurity=sh.checked?"none":"disc";});}
+{const sh=$("pwShow");if(sh)sh.addEventListener("click",()=>{ // 目のアイコンで伏せ字を切り替える（変換中の文字を確かめられるように）
+  const e=$("pw"),on=sh.getAttribute("aria-pressed")!=="true";
+  if(e.type==="password")e.type=on?"text":"password";else e.style.webkitTextSecurity=on?"none":"disc";
+  sh.setAttribute("aria-pressed",String(on));
+  const a=$("eyeOn"),b=$("eyeOff");if(a&&b){a.hidden=on;b.hidden=!on;}
+  e.focus();});}
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"&&stopped)start();});
 // 音量（配信にシークは無いので、標準のコントロールは使わず音量だけを別に用意。iPhoneなど音量をページから変えられない端末では隠す）
 (()=>{const a=$("a"),v=$("vol"),t=a.volume;a.volume=.5;if(Math.abs(a.volume-.5)>.01)$("volRow").hidden=true;a.volume=t;

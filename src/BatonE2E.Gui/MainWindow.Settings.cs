@@ -586,7 +586,7 @@ public partial class MainWindow
         tbUpstream.IsEnabled = mirror;
         tbMirrorNo.IsEnabled = mirror;
         // ミラーでは視聴ページのパス・題名は自動で決まるので、これらも使わない
-        foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate, tbMirrorList, rbOrderOrigin, rbOrderMirrors, rbPolicyListed, rbPolicyAny })
+        foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate, rbOrderOrigin, rbOrderMirrors, rbPolicyListed, rbPolicyAny })
             c.IsEnabled = !mirror;
         UpdateSourceCard();
     }
