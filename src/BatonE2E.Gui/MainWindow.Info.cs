@@ -8,15 +8,57 @@ using BatonE2E.Core;
 
 namespace BatonE2E.Gui;
 
-/// <summary>「情報」タブ（バージョン・ヘルプ・ライセンス）。文言は Lang の ini から。</summary>
+/// <summary>ヘルプのウィンドウ（「ヘルプ」「バージョン」の2タブ）。文言は Lang の ini から。</summary>
 public partial class MainWindow
 {
     private const string RepoUrl = "https://github.com/ghghuser/BatonE2E";
 
-    private void BuildInfo()
+    private Window? _helpWin;
+
+    /// <summary>ヘルプのウィンドウを開く（すでに開いていれば前へ出す）。</summary>
+    private void OpenHelp()
     {
-        var p = spInfo;
-        p.Children.Clear();
+        if (_helpWin is { IsLoaded: true }) { _helpWin.Activate(); return; }
+        var w = new Window
+        {
+            Owner = this, Title = Loc.Get("gui.help.window"), Width = 680, Height = 640, MinWidth = 420, MinHeight = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, FontFamily = FontFamily, FontSize = FontSize,
+        };
+        w.SetResourceReference(BackgroundProperty, "BgBrush");
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal };
+        var help = new RadioButton { Content = Loc.Get("gui.help.title"), GroupName = "helptab", IsChecked = true };
+        var ver = new RadioButton { Content = Loc.Get("gui.tab.version"), GroupName = "helptab" };
+        foreach (var r in new[] { help, ver }) { r.SetResourceReference(StyleProperty, "TabButton"); tabs.Children.Add(r); }
+        var svHelp = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildHelpTab() };
+        var svVer = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildVersionTab(), Visibility = Visibility.Collapsed };
+        help.Checked += (_, _) => { svHelp.Visibility = Visibility.Visible; svVer.Visibility = Visibility.Collapsed; };
+        ver.Checked += (_, _) => { svHelp.Visibility = Visibility.Collapsed; svVer.Visibility = Visibility.Visible; };
+        var body = new Border { CornerRadius = new CornerRadius(0, 6, 6, 6), Padding = new Thickness(14), Child = new Grid { Children = { svHelp, svVer } } };
+        body.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
+        var root = new DockPanel { Margin = new Thickness(14) };
+        DockPanel.SetDock(tabs, Dock.Top);
+        root.Children.Add(tabs);
+        root.Children.Add(body);
+        w.Content = root;
+        w.Closed += (_, _) => _helpWin = null;
+        _helpWin = w;
+        w.Show();
+    }
+
+    private StackPanel BuildHelpTab()
+    {
+        var p = new StackPanel { Margin = new Thickness(8, 2, 14, 8) };
+        for (var i = 1; i <= 7; i++)
+        {
+            p.Children.Add(new TextBlock { Text = Loc.Get($"gui.help.{i}.h"), FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, i == 1 ? 0 : 14, 0, 0) });
+            p.Children.Add(InfoText(Loc.Get($"gui.help.{i}.b"), top: 4));
+        }
+        return p;
+    }
+
+    private StackPanel BuildVersionTab()
+    {
+        var p = new StackPanel { Margin = new Thickness(8, 2, 14, 8) };
         p.Children.Add(new TextBlock { Text = AppInfo.Name, FontSize = 22, FontWeight = FontWeights.SemiBold });
         p.Children.Add(InfoText(Loc.Get("gui.info.version", AppInfo.Version), muted: true, top: 2));
         p.Children.Add(InfoText(Loc.Get("gui.info.desc"), top: 8));
@@ -39,13 +81,6 @@ public partial class MainWindow
         row.Children.Add(link);
         p.Children.Add(row);
 
-        p.Children.Add(Heading("gui.help.title"));
-        for (var i = 1; i <= 7; i++)
-        {
-            p.Children.Add(new TextBlock { Text = Loc.Get($"gui.help.{i}.h"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
-            p.Children.Add(InfoText(Loc.Get($"gui.help.{i}.b"), top: 2));
-        }
-
         p.Children.Add(Heading("gui.lic.title"));
         p.Children.Add(InfoText(Loc.Get("gui.lic.summary"), top: 4));
         p.Children.Add(InfoText(Loc.Get("gui.lic.third"), top: 6));
@@ -64,6 +99,7 @@ public partial class MainWindow
         };
         p.Children.Add(toggle);
         p.Children.Add(box);
+        return p;
     }
 
     private TextBlock Heading(string key)

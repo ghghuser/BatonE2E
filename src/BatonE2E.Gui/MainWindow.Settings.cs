@@ -268,7 +268,11 @@ public partial class MainWindow
         UpdateBell();
     }
 
-    private void SelectTab(int i) => (i switch { 1 => rbRelay, 2 => rbMirror, 3 => rbSystem, _ => rbMain }).IsChecked = true;
+    private void SelectTab(int i)
+    {
+        tglSet.IsChecked = true;   // 問題のある項目が見えるように、設定欄を開く
+        (i switch { 2 => rbMirror, 3 => rbSystem, _ => rbRelay }).IsChecked = true;
+    }
 
     private void Note(string key)
     {

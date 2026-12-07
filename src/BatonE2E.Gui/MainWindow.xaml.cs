@@ -21,11 +21,13 @@ public partial class MainWindow : Window
 {
     private const int MaxLogLines = 5000;
 
-    /// <summary>ログの開閉ボタンの文字。閉じていれば「ログ »」（右へ開く）、開いていれば「« ログ」（しまう）。</summary>
-    private void UpdateLogToggle()
+    /// <summary>開閉ボタンの文字。ログ（右の欄）は、閉じていれば「ログ »」（右へ開く）・開いていれば「« ログ」（しまう）。設定（左の欄）はその鏡写し（閉じていれば「« 設定」・開いていれば「設定 »」）。</summary>
+    private void UpdateToggles()
     {
-        var label = Loc.Get("gui.tab.log");
-        tglLog.Content = tglLog.IsChecked == true ? "« " + label : label + " »";
+        var log = Loc.Get("gui.tab.log");
+        tglLog.Content = tglLog.IsChecked == true ? "« " + log : log + " »";
+        var set = Loc.Get("gui.tab.settings");
+        tglSet.Content = tglSet.IsChecked == true ? set + " »" : "« " + set;
     }
 
     private AppSettings _set;
@@ -53,12 +55,13 @@ public partial class MainWindow : Window
         AppLog.Written += (lv, line) => _pending.Enqueue((lv, line));
 
         // 文言
-        rbMain.Content = Loc.Get("gui.tab.main");
-        UpdateLogToggle();
+        _logPane = new SidePane(colLog, pLog, splitLog, 410, 240, false);
+        _setPane = new SidePane(colSet, pSetPane, splitSet, 500, 340, true);
+        btnHelp.Content = Loc.Get("gui.btn.help");
+        UpdateToggles();
         rbRelay.Content = Loc.Get("gui.tab.relay");
         rbMirror.Content = Loc.Get("gui.tab.mirror");
         rbSystem.Content = Loc.Get("gui.tab.system");
-        rbInfo.Content = Loc.Get("gui.tab.info");
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
         tbBoxConn.Text = Loc.Get("gui.box.conn");
@@ -80,21 +83,22 @@ public partial class MainWindow : Window
         btnLogClear.Content = Loc.Get("gui.log.clear");
 
         BuildSettingsForm();
-        BuildInfo();
 
         // 操作
-        rbMain.Checked += (_, _) => ShowPanel(0);
         rbRelay.Checked += (_, _) => ShowPanel(1);
         rbMirror.Checked += (_, _) => ShowPanel(2);
         rbSystem.Checked += (_, _) => ShowPanel(3);
-        rbInfo.Checked += (_, _) => ShowPanel(4);
-        tglLog.Checked += (_, _) => { UpdateLogToggle(); SetLogOpen(true); };
-        tglLog.Unchecked += (_, _) => { UpdateLogToggle(); SetLogOpen(false); };
+        tglLog.Checked += (_, _) => { UpdateToggles(); SetPaneOpen(_logPane, true); };
+        tglLog.Unchecked += (_, _) => { UpdateToggles(); SetPaneOpen(_logPane, false); };
+        tglSet.Checked += (_, _) => { UpdateToggles(); SetPaneOpen(_setPane, true); };
+        tglSet.Unchecked += (_, _) => { UpdateToggles(); SetPaneOpen(_setPane, false); };
+        btnHelp.Click += (_, _) => OpenHelp();
         rbLogAll.Checked += (_, _) => RebuildLog();
         rbLogWarn.Checked += (_, _) => RebuildLog();
         btnStartStop.Click += OnStartStop;
         btnBell.Click += (_, _) => chkSoundOn.IsChecked = chkSoundOn.IsChecked != true;
-        splitLog.DragCompleted += (_, _) => { if (colLog.ActualWidth >= LogMinWidth) _logWidth = colLog.ActualWidth; };
+        splitLog.DragCompleted += (_, _) => _logPane.Remember();
+        splitSet.DragCompleted += (_, _) => _setPane.Remember();
         btnLogCopy.Click += (_, _) => CopyText(txtLog.Text);
         btnLogSave.Click += OnLogSave;
         btnLogClear.Click += (_, _) => { _logs.Clear(); txtLog.Clear(); tbLogCount.Text = Loc.Get("gui.log.lines", 0); };
@@ -161,6 +165,7 @@ public partial class MainWindow : Window
         public double Height { get; set; }
         public bool Maximized { get; set; }
         public bool LogOpen { get; set; } = true;
+        public bool SettingsOpen { get; set; }
     }
 
     private static string UiStatePath => Path.Combine(AppContext.BaseDirectory, "window.json");
@@ -190,10 +195,13 @@ public partial class MainWindow : Window
                 }
             }
             if (u.Maximized) WindowState = WindowState.Maximized;
-            _suppressLog = true;
+            _logPane.Suppress = _setPane.Suppress = true;
             tglLog.IsChecked = u.LogOpen;
-            ApplyLogOpenInstant(u.LogOpen);
-            _suppressLog = false;
+            tglSet.IsChecked = u.SettingsOpen;
+            ApplyPaneInstant(_logPane, u.LogOpen);
+            ApplyPaneInstant(_setPane, u.SettingsOpen);
+            _logPane.Suppress = _setPane.Suppress = false;
+            UpdateToggles();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -211,6 +219,7 @@ public partial class MainWindow : Window
                 Left = b.Left, Top = b.Top, Width = b.Width, Height = b.Height,
                 Maximized = WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && _stateBeforeMin == WindowState.Maximized),
                 LogOpen = tglLog.IsChecked == true,
+                SettingsOpen = tglSet.IsChecked == true,
             };
             File.WriteAllText(UiStatePath, System.Text.Json.JsonSerializer.Serialize(u));
         }
@@ -253,10 +262,7 @@ public partial class MainWindow : Window
 
     private void ShowPanel(int i)
     {
-        // 0=ステータス 1=中継 2=鏡 3=設定 4=情報。中継・鏡・設定は同じ枠（保存ボタンなど）を共有し、中身だけ切り替える
-        pMain.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
-        pSettings.Visibility = i is >= 1 and <= 3 ? Visibility.Visible : Visibility.Collapsed;
-        svInfo.Visibility = i == 4 ? Visibility.Visible : Visibility.Collapsed;
+        // 1=中継 2=鏡 3=全般。3つは同じ枠（保存ボタンなど）を共有し、中身だけ切り替える
         svRelay.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
         svMirror.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;
         svSystem.Visibility = i == 3 ? Visibility.Visible : Visibility.Collapsed;
@@ -264,53 +270,75 @@ public partial class MainWindow : Window
         profileBar.Visibility = i is 1 or 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private double _logWidth = 410;   // ログ欄の幅（仕切りのドラッグで変わる。次に開くときもこの幅）
-    private const double LogMinWidth = 240;
-    private bool _suppressLog;
-    private int _logAnim;
-
-    /// <summary>ログを右側へ引き出す／しまう。ウィンドウ自体が右へ広がる・縮む（最大化中は内側で開閉）。</summary>
-    private async void SetLogOpen(bool open)
+    /// <summary>横から出し入れできる欄（右のログ・左の設定）。開くと、ウィンドウ自体がその向きへ広がる。</summary>
+    private sealed class SidePane
     {
-        if (colLog == null || _suppressLog) return;
-        var id = ++_logAnim;
-        var from = colLog.Width.Value;
-        var to = open ? _logWidth : 0;
-        colLog.MinWidth = 0;
-        splitLog.Visibility = Visibility.Collapsed;
-        pLog.Visibility = Visibility.Visible;
-        if (open)
+        public SidePane(ColumnDefinition col, FrameworkElement body, GridSplitter split, double width, double minWidth, bool left)
         {
-            // 画面の右端からはみ出すなら、先に左へ寄せる
-            var wa = SystemParameters.WorkArea;
-            var need = Width + (to - from);
-            if (WindowState == WindowState.Normal && Left + need > wa.Right) Left = Math.Max(wa.Left, wa.Right - need);
+            Col = col; Body = body; Split = split; Width = width; MinWidth = minWidth; Left = left;
         }
-        var grow = WindowState == WindowState.Normal;
+
+        public ColumnDefinition Col { get; }
+        public FrameworkElement Body { get; }
+        public GridSplitter Split { get; }
+        /// <summary>開いたときの幅（仕切りのドラッグで変わる。次に開くときもこの幅）。</summary>
+        public double Width { get; set; }
+        public double MinWidth { get; }
+        public bool Left { get; }
+        public bool Suppress { get; set; }
+        public int Anim { get; set; }
+
+        public void Remember()
+        {
+            if (Col.ActualWidth >= MinWidth) Width = Col.ActualWidth;
+        }
+    }
+
+    private SidePane _logPane = null!, _setPane = null!;
+
+    /// <summary>欄を開く／しまう。ウィンドウ自体が広がる・縮む（最大化中や、画面に収まらないときは内側で開閉）。</summary>
+    private async void SetPaneOpen(SidePane p, bool open)
+    {
+        if (p == null || p.Suppress) return;
+        var id = ++p.Anim;
+        var from = p.Col.Width.Value;
+        var to = open ? p.Width : 0;
+        p.Col.MinWidth = 0;
+        p.Split.Visibility = Visibility.Collapsed;
+        p.Body.Visibility = Visibility.Visible;
+        var wa = SystemParameters.WorkArea;
+        var grow = WindowState == WindowState.Normal && Width + (to - from) <= wa.Width;
+        var rightEdge = Left + Width;
+        if (grow && open)
+        {
+            // 画面からはみ出すなら、先に寄せる（右の欄は左へ、左の欄は右の端を固定したまま左へ広げる）
+            if (p.Left) rightEdge = Math.Max(rightEdge, wa.Left + Width + (to - from));
+            else if (Left + Width + (to - from) > wa.Right) Left = Math.Max(wa.Left, wa.Right - (Width + (to - from)));
+        }
         var baseWidth = Width - from;
         const int steps = 10;
         for (var i = 1; i <= steps; i++)
         {
-            if (id != _logAnim) return;
+            if (id != p.Anim) return;
             var t = i / (double)steps;
             var v = from + (to - from) * (1 - Math.Pow(1 - t, 3));
-            colLog.Width = new GridLength(v);
-            if (grow) Width = baseWidth + v;
+            p.Col.Width = new GridLength(v);
+            if (grow) { Width = baseWidth + v; if (p.Left) Left = rightEdge - Width; }
             await Task.Delay(12);
         }
-        if (id != _logAnim) return;
-        colLog.Width = new GridLength(to);
-        if (grow) Width = baseWidth + to;
-        if (!open) pLog.Visibility = Visibility.Collapsed;
-        else { colLog.MinWidth = LogMinWidth; splitLog.Visibility = Visibility.Visible; }
+        if (id != p.Anim) return;
+        p.Col.Width = new GridLength(to);
+        if (grow) { Width = baseWidth + to; if (p.Left) Left = rightEdge - Width; }
+        if (!open) p.Body.Visibility = Visibility.Collapsed;
+        else { p.Col.MinWidth = p.MinWidth; p.Split.Visibility = Visibility.Visible; }
     }
 
-    private void ApplyLogOpenInstant(bool open)
+    private static void ApplyPaneInstant(SidePane p, bool open)
     {
-        colLog.MinWidth = open ? LogMinWidth : 0;
-        colLog.Width = new GridLength(open ? _logWidth : 0);
-        pLog.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        splitLog.Visibility = pLog.Visibility;
+        p.Col.MinWidth = open ? p.MinWidth : 0;
+        p.Col.Width = new GridLength(open ? p.Width : 0);
+        p.Body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        p.Split.Visibility = p.Body.Visibility;
     }
 
     // ---------- 開始・停止 ----------
@@ -447,6 +475,7 @@ public partial class MainWindow : Window
         {
             tbState.Text = Loc.Get("gui.state.stopped");
             tbState.Foreground = _textBrush;
+            UpdatePill(null);
             tbSource.Text = "";
             tbStats.Text = "";
             tbEnc.Text = "";
@@ -461,6 +490,7 @@ public partial class MainWindow : Window
         var mirror = eng.Options.IsMirror;
         tbState.Text = Loc.Get(mirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running"));
         tbState.Foreground = live ? _okBrush : _textBrush;
+        UpdatePill(eng);
         tbSource.Text = mirror ? UpstreamText(st, eng.Options) : live ? Loc.Get("gui.src.active", st.SourceMime) : Loc.Get("gui.src.waiting");
         tbStats.Text = Loc.Get("gui.stat.viewers.full", eng.Hub?.ViewerCount ?? 0, st.PeakViewers, st.TotalViewers) + "    "
                        + Loc.Get("gui.stat.bytes", st.BytesIn / 1024) + "    "
@@ -469,6 +499,21 @@ public partial class MainWindow : Window
         else if (st.CheckNg > 0) { tbEnc.Text = Loc.Get("gui.enc.ng", st.CheckNg); tbEnc.Foreground = _errBrush; }
         else if (st.Frames == 0) { tbEnc.Text = Loc.Get("gui.enc.idle"); tbEnc.Foreground = _textBrush; }
         else { tbEnc.Text = Loc.Get("gui.enc.ok", st.CheckOk); tbEnc.Foreground = _okBrush; }
+    }
+
+    /// <summary>上部の常設の状態表示。どのタブ・欄を開いていても、中継中・ミラー中が分かる。</summary>
+    private void UpdatePill(RelayEngine? eng)
+    {
+        if (eng == null)
+        {
+            tbPill.Text = Loc.Get("gui.state.stopped");
+            pillDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "MutedBrush");
+            return;
+        }
+        var live = eng.Stats.SourceActive;
+        var key = eng.Options.IsMirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running");
+        tbPill.Text = Loc.Get(key) + "  " + Loc.Get("gui.stat.viewers", eng.Hub?.ViewerCount ?? 0);
+        pillDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, live ? "OkBrush" : "WarnBrush");
     }
 
     // ---------- 接続一覧 ----------
