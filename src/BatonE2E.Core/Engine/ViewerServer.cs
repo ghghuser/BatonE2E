@@ -64,12 +64,14 @@ internal sealed class ViewerServer : IAsyncDisposable
         var r = _ac.Check(ip, ctx.Request.Headers.UserAgent.ToString(), ctx.Request.Host.Host);
         if (r.Decision == AccessDecision.Denied)
         {
+            _hub.Stats.Connections.Reject(RejectKind.Denied);
             if (r.LogIt) AppLog.Warn(Loc.Get("log.access.denied", ip));
             ctx.Response.StatusCode = 403;
             return;
         }
         if (r.Decision == AccessDecision.RateLimited)
         {
+            _hub.Stats.Connections.Reject(RejectKind.RateLimited);
             if (r.NewBan) AppLog.Warn(Loc.Get("log.access.rate", ip, _o.Access.RateWindowSec, _o.Access.RateMaxRequests, r.RetryAfterSec));
             ctx.Response.Headers["Retry-After"] = r.RetryAfterSec.ToString();
             ctx.Response.StatusCode = 429;
@@ -132,6 +134,7 @@ internal sealed class ViewerServer : IAsyncDisposable
         var remote = ctx.Items["clientIp"] as string ?? "?";
         if (!_ac.TryAcquire(remote))
         {
+            _hub.Stats.Connections.Reject(RejectKind.ConnLimit);
             AppLog.Warn(Loc.Get("log.access.percli", remote, _o.Access.MaxConnPerClient));
             ctx.Response.StatusCode = 429;
             return;
@@ -151,12 +154,14 @@ internal sealed class ViewerServer : IAsyncDisposable
         var v = _hub.TryAddViewer(_o.ViewerQueue, remote);
         if (v == null)
         {
+            _hub.Stats.Connections.Reject(RejectKind.Full);
             AppLog.Warn(Loc.Get("log.viewer.full", _o.MaxViewers, remote));
             ctx.Response.StatusCode = 503;
             return;
         }
         using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
         AppLog.Info(Loc.Get("log.viewer.connect", remote, _hub.ViewerCount));
+        var connId = _hub.Stats.Connections.Open(remote);
         _hub.Stats.RaiseViewerJoined(remote, v.CountAtJoin);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
         var recv = Task.Run(() => DrainIncomingAsync(ws, cts), ctx.RequestAborted);
@@ -178,6 +183,7 @@ internal sealed class ViewerServer : IAsyncDisposable
         {
             await cts.CancelAsync();
             _hub.RemoveViewer(v);
+            _hub.Stats.Connections.Close(connId);
             await recv;
             await CloseQuietlyAsync(ws, v.Kicked);
             AppLog.Info(Loc.Get("log.viewer.disconnect", remote, _hub.ViewerCount));

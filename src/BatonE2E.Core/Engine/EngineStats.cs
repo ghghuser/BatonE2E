@@ -15,6 +15,8 @@ public sealed class EngineStats
     public int PeakViewers => Volatile.Read(ref _peakViewers);
     /// <summary>この中継を開始してからの、延べ接続数（同じ人の再接続も1回と数える）。</summary>
     public long TotalViewers => Interlocked.Read(ref _totalViewers);
+    /// <summary>視聴者の接続の一覧（接続中・切断済み）と、拒否した接続の数。</summary>
+    public ConnectionTracker Connections { get; } = new();
     public long Frames => Interlocked.Read(ref _frames);
     public long CheckOk => Interlocked.Read(ref _checkOk);
     public long CheckNg => Interlocked.Read(ref _checkNg);

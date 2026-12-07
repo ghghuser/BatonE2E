@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         rbInfo.Content = Loc.Get("gui.tab.info");
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
+        tbBoxConn.Text = Loc.Get("gui.box.conn");
         tbTunnel.Text = Loc.Get("gui.hint.tunnel");
         _vSrvServer = AddRow(gSource, "gui.lbl.server");
         _vSrvPort = AddRow(gSource, "gui.lbl.port");
@@ -449,9 +450,13 @@ public partial class MainWindow : Window
             tbSource.Text = "";
             tbStats.Text = "";
             tbEnc.Text = "";
+            tbConnSummary.Text = "";
+            spConn.Children.Clear();
+            _connShown = null;
             return;
         }
         var st = eng.Stats;
+        UpdateConnections(eng);
         var live = st.SourceActive;
         var mirror = eng.Options.IsMirror;
         tbState.Text = Loc.Get(mirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running"));
@@ -464,6 +469,53 @@ public partial class MainWindow : Window
         else if (st.CheckNg > 0) { tbEnc.Text = Loc.Get("gui.enc.ng", st.CheckNg); tbEnc.Foreground = _errBrush; }
         else if (st.Frames == 0) { tbEnc.Text = Loc.Get("gui.enc.idle"); tbEnc.Foreground = _textBrush; }
         else { tbEnc.Text = Loc.Get("gui.enc.ok", st.CheckOk); tbEnc.Foreground = _okBrush; }
+    }
+
+    // ---------- 接続一覧 ----------
+
+    private (EngineStats Stats, int Version)? _connShown;
+
+    /// <summary>接続中（上）と切断済み（下・灰色）の一覧と、拒否した接続の数。一覧は変わったときだけ作り直す。</summary>
+    private void UpdateConnections(RelayEngine eng)
+    {
+        var c = eng.Stats.Connections;
+        tbConnSummary.Text = Loc.Get("gui.conn.summary", c.Active, eng.Stats.TotalViewers, c.RejectedTotal,
+            c.RejectedDenied, c.RejectedRate, c.RejectedConnLimit, c.RejectedFull);
+        var ver = c.Version;
+        if (_connShown is { } s && ReferenceEquals(s.Stats, eng.Stats) && s.Version == ver) return;
+        _connShown = (eng.Stats, ver);
+        spConn.Children.Clear();
+        var rows = c.Snapshot();
+        if (rows.Count == 0)
+        {
+            var none = new TextBlock { Text = Loc.Get("gui.conn.none") };
+            none.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            spConn.Children.Add(none);
+            return;
+        }
+        foreach (var r in rows)
+        {
+            var g = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnIp" });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnTime" });
+            var time = r.Connected
+                ? Loc.Get("gui.conn.since", r.Start.ToString("HH:mm:ss"))
+                : Loc.Get("gui.conn.range", r.Start.ToString("HH:mm:ss"), r.End!.Value.ToString("HH:mm:ss"));
+            var cells = new[]
+            {
+                new TextBlock { Text = r.Ip, Margin = new Thickness(0, 0, 14, 0) },
+                new TextBlock { Text = r.Host.Length > 0 ? r.Host : "-", TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Host.Length > 0 ? r.Host : null, Margin = new Thickness(0, 0, 14, 0) },
+                new TextBlock { Text = time },
+            };
+            for (var i = 0; i < cells.Length; i++)
+            {
+                if (!r.Connected) cells[i].SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");   // 切断した人は灰色
+                Grid.SetColumn(cells[i], i);
+                g.Children.Add(cells[i]);
+            }
+            spConn.Children.Add(g);
+        }
     }
 
     // ---------- ログ ----------

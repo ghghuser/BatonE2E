@@ -16,6 +16,7 @@ await IntegrationTests.ConflictAsync();
 await TlsTests.RunAsync();
 await AccessTests.RunAsync();
 await MirrorTests.RunAsync();
+await ConnectionTests.RunAsync();
 
 var vec = Opt("--emit-vectors");
 if (vec != null) Vectors.Emit(vec);
