@@ -170,7 +170,7 @@
 
       </Border>
       <!-- ログ画面 -->
-      <Grid x:Name="pLog" Grid.Column="1" Margin="10,0,0,0">
+      <Grid x:Name="pLog" Grid.Column="2" Margin="10,0,0,0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
@@ -188,7 +188,7 @@
                  FontFamily="Consolas, MS Gothic" FontSize="12" VerticalContentAlignment="Top"/>
       </Grid>
       <!-- ログ欄との仕切り。ドラッグでログ欄の幅を変えられる -->
-      <GridSplitter x:Name="splitLog" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="10"
+      <GridSplitter x:Name="splitLog" Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="10"
                     Background="Transparent" Cursor="SizeWE" ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent"
                     ShowsPreview="False" Visibility="Collapsed"/>
 
