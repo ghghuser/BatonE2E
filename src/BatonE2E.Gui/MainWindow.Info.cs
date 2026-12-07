@@ -40,7 +40,7 @@ public partial class MainWindow
         p.Children.Add(row);
 
         p.Children.Add(Heading("gui.help.title"));
-        for (var i = 1; i <= 6; i++)
+        for (var i = 1; i <= 7; i++)
         {
             p.Children.Add(new TextBlock { Text = Loc.Get($"gui.help.{i}.h"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
             p.Children.Add(InfoText(Loc.Get($"gui.help.{i}.b"), top: 2));
