@@ -65,11 +65,12 @@ internal static class ConfigTests
                 && ml.Uris.Select(u => u.AbsoluteUri).SequenceEqual(new[] { "wss://m1.example/live_mirror-1/ws", "ws://10.0.0.2:9000/x/ws" }));
             var mb = new AppSettings { AllowedMirrors = "https://ok.example/a\r\nftp://x" }.Check();
             T.Check("登録ミラー一覧: 不正な行は行番号付きで保存不可", mb?.Key == "gui.err.mirrorlist" && mb.Field == "AllowedMirrors" && mb.Args[0].ToString()!.StartsWith("2:"));
-            T.Check("登録ミラー一覧: ミラーモードでも不正な行は保存不可（元に戻したときのため）", new AppSettings { Mode = "mirror", UpstreamUrl = "https://o.example/live-abc", AllowedMirrors = "ftp://x" }.Check()?.Key == "gui.err.mirrorlist");
             string Many(int n) => string.Join("\n", Enumerable.Range(1, n).Select(i => $"https://m{i}.example/x"));
             T.Check("登録ミラー一覧: 20件までは保存でき、21件は不可", new AppSettings { AllowedMirrors = Many(20) }.Check() == null
                 && new AppSettings { AllowedMirrors = Many(21) }.Check()?.Key == "gui.err.mirrormany");
-            T.Check("登録ミラー一覧: ミラー側では検査しない", new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/x", ViewPort = 9000, AllowedMirrors = "ftp://x" }.Check() == null);
+            T.Check("登録ミラー一覧: ミラーでも不正な行は保存不可で、正しい一覧は保存できる",
+                new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/x", ViewPort = 9000, AllowedMirrors = "ftp://x" }.Check()?.Key == "gui.err.mirrorlist"
+                && new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/x", ViewPort = 9000, AllowedMirrors = "https://ok.example/a_mirror-1" }.Check() == null);
             T.Check("ミラー対策の警告: 元の「誰でも」は警告し、ミラーのページ配信は警告せず、使わない側の設定では出ない",
                 new AppSettings { MirrorPolicy = "any" }.SecurityWarnings().SequenceEqual(new[] { "gui.sec.anymirror" })
                 && new AppSettings { Mode = "mirror", MirrorServePage = true }.SecurityWarnings().Count == 0   // ミラー運営者自身には警告しない
