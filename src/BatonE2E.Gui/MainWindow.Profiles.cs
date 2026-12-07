@@ -48,8 +48,7 @@ public partial class MainWindow
         _curProfile = name;
         if (!SaveSettings())   // 検査・確認・書き込みのどれかで保存されなかった
         {
-            _curProfile = prev;
-            tbProfileName.Text = prev;
+            _curProfile = prev;   // 入力欄の名前は戻さない（直してもう一度保存できるように）
             return;
         }
         RefreshProfiles();

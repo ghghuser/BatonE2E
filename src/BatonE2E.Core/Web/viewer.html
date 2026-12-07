@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
 main{max-width:20rem;margin:0 auto;padding:1.5rem 1rem}
-h1{font-size:1.25rem;margin:0 0 1rem}
+h1{font-size:1.25rem;margin:0 0 1rem;text-align:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem;margin-bottom:.75rem}
 label{display:block;font-size:.9rem;color:var(--sub);margin-bottom:.25rem}
 input[type=password],input[type=text]{width:100%;padding:.7rem;font-size:1rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
@@ -21,6 +21,7 @@ button:disabled{opacity:.5;cursor:default}
 #status{color:var(--sub)} #status.ok{color:var(--fg)} #status.warn{color:var(--warn)}
 #err{color:var(--err);font-weight:600} #err:empty{display:none}
 #title{font-weight:600;word-break:break-all}
+#elapsed{color:var(--sub);font-variant-numeric:tabular-nums} #elapsed:empty{display:none}
 .vol{display:flex;align-items:center;gap:.6rem;margin-top:.75rem}
 .vol[hidden]{display:none}
 .vol label{margin:0}
@@ -41,6 +42,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="card">
   <div id="status">待機中</div>
   <div id="title"></div>
+  <div id="elapsed"></div>
   <div id="via"></div>
   <div id="err" role="alert"></div>
   <button id="retry" hidden>再接続</button>
@@ -53,14 +55,14 @@ button:disabled{opacity:.5;cursor:default}
 <script>
 "use strict";
 // 表示文言（このスクリプトは変更しないこと。CSPにより標準のスクリプトだけが実行される）
-const T={wait:"待機中",connecting:"接続中…",deriving:"鍵を生成中…",playing:"受信・再生中",nosrc:"配信の開始を待っています…",
+const T={elapsed:"再生時間",wait:"待機中",connecting:"接続中…",deriving:"鍵を生成中…",playing:"受信・再生中",nosrc:"配信の開始を待っています…",
  badpw:"パスワードが違います",tamper:"データの改ざんまたは破損を検出したため停止しました。再接続してください。",
  seq:"受信の順序が崩れたため停止しました。再接続してください。",nocrypto:"暗号機能が使えません。https（または localhost）で開いてください。",
  nomse:"このブラウザは非対応です（MediaSource未対応）。PCのChrome・Edge・Firefox、またはAndroidのChromeを使用してください。",
  unsup:"このブラウザでは再生できない形式です。別のブラウザ（Chrome系など）で開いてください。",full:"視聴者数の上限に達しています。",
  stoppedMsg:"停止しました",play:"再生",stop:"停止",lost:"切断されました。再接続します…",hdr:"配信側の暗号設定に対応していません。",chg:"形式が変更されました。再接続してください。",
  noroute:"どの接続先にも接続できません。配信の開始前か、視聴者数の上限の可能性があります。",via:"ミラー経由で受信中: ",
- insecure:"httpsのページからは接続できないミラー（ws://）を除外しました。",unlisted:"URLで指定されたミラーは登録されていないため、使用しません。",
+ insecure:"このページはhttpsで開かれているため、暗号化されていない（http / ws）ミラーには接続できません。そのミラーは使わず、次の接続先を試します。ミラーもhttps（wss）で公開してください。",unlisted:"URLで指定されたミラーは登録されていないため、使用しません。",
  askm:"登録外のミラーに接続しようとしています。\n\n{0}\n\nこのミラーの運営者には、接続元のIPアドレスが分かります（パスワードは送信されません）。\n接続しますか？"};
 const $=id=>document.getElementById(id);
 const MSE=window.ManagedMediaSource||window.MediaSource;
@@ -96,25 +98,37 @@ function hashMirror(){
   const m=/[#&]m=([^&]*)/.exec(location.hash);if(!m)return null;
   try{return wsUrl(decodeURIComponent(m[1]));}catch{return null;}
 }
+function loopback(u){ // このPC自身（ブラウザはhttpsのページからでも許可する）
+  try{const n=new URL(u.replace(/^ws/,"http")).hostname;return n==="localhost"||n==="127.0.0.1"||n==="[::1]";}catch{return false;}
+}
 function routes(){
   const meta=mirrorMeta(),https=location.protocol==="https:",out=[];
   const origin=(https?"wss://":"ws://")+location.host+(location.pathname.endsWith("/")?location.pathname:location.pathname+"/")+"ws";
   notes=[];originUrl=origin;
   const add=u=>{
-    if(https&&u.startsWith("ws:")){if(!notes.includes(T.insecure))notes.push(T.insecure);return;}   // 混在コンテンツはブラウザが遮断する
+    if(https&&u.startsWith("ws:")&&!loopback(u)){if(!notes.includes(T.insecure))notes.push(T.insecure);return;}   // 混在コンテンツはブラウザが遮断する
     if(!out.includes(u))out.push(u);
   };
   const h=hashMirror();
   if(h&&h!==origin){
     if(meta.list.includes(h))add(h);
     else if(!meta.any)notes.push(T.unlisted);
-    else if(https&&h.startsWith("ws:"))add(h);   // 接続できないので確認せず、除外の理由だけを表示
+    else if(https&&h.startsWith("ws:")&&!loopback(h))add(h);   // 接続できないので確認せず、除外の理由だけを表示
     else if(allowedM.has(h)||confirm(T.askm.replace("{0}",()=>h))){allowedM.add(h);add(h);}
   }
   if(!meta.first)add(origin);
   meta.list.forEach(add);
   add(origin);
   return out;
+}
+let t0=0,tick=0;
+function elapsed(on){ // 受信・再生を始めてからの時間（停止・エラーで消える）
+  clearInterval(tick);tick=0;const e=$("elapsed");if(!e)return;
+  if(!on){t0=0;e.textContent="";return;}
+  if(!t0)t0=Date.now();
+  const f=()=>{const s=Math.floor((Date.now()-t0)/1000),p=n=>String(n).padStart(2,"0");
+    e.textContent=T.elapsed+" "+(s>=3600?Math.floor(s/3600)+":":"")+p(Math.floor(s/60)%60)+":"+p(s%60);};
+  f();tick=setInterval(f,1000);
 }
 function showVia(on){
   const e=$("via");if(!e)return;
@@ -392,7 +406,7 @@ async function onMsg(d){
   if(!gotConfirm){
     let r;try{r=await open(d);}catch{throw new Fatal(T.badpw);}
     if(r.seq!==0||r.data[0]!==0||dec.decode(r.data.subarray(1))!=="E2ERADIO1")throw new Fatal(T.badpw);
-    gotConfirm=true;joined=true;tried=0;retryMs=2000;showVia(true);setStatus(T.nosrc,"ok");return;
+    gotConfirm=true;joined=true;tried=0;retryMs=2000;showVia(true);elapsed(true);setStatus(T.nosrc,"ok");return;
   }
   let r;try{r=await open(d);}catch{throw new Fatal(T.tamper,true);}
   if(r.seq<1||(expect!==null&&r.seq!==expect))throw new Fatal(T.seq,true);
@@ -414,7 +428,7 @@ function closeWs(){ // 今の接続を捨てる（以後、その接続からの
 }
 function stopPlay(){
   stopped=true;closeWs();
-  resetMedia();setErr("");$("title").textContent="";notes=[];showVia(false);setStatus(T.stoppedMsg);
+  resetMedia();setErr("");$("title").textContent="";notes=[];showVia(false);elapsed(false);setStatus(T.stoppedMsg);
   $("retry").hidden=true;setRun(false);
 }
 function fail(e){
@@ -422,7 +436,7 @@ function fail(e){
   stopped=true;closeWs();
   // ミラー経由で不正なデータを受けた場合、次の再生は次の接続先から（誤設定のミラーから抜け出せなくならないように）
   if(cands[ci]!==originUrl&&(e.message===T.badpw||e.message===T.tamper||e.message===T.hdr))first=ci=(ci+1)%cands.length;
-  setErr(e.message);setStatus("","");showVia(false);setRun(false);
+  setErr(e.message);setStatus("","");showVia(false);elapsed(false);setRun(false);
   $("retry").hidden = !e.retry;
 }
 function connect(){
@@ -458,6 +472,8 @@ function start(){
 }
 $("go").onclick=()=>{if(stopped)start();else stopPlay();};
 $("retry").onclick=()=>{$("retry").hidden=true;setRun(true);stopped=false;tried=0;chain=Promise.resolve();connect();};
+// type=password ではブラウザが日本語入力(IME)を無効にするため、伏せ字表示に対応していれば文字入力欄を伏せ字にして使う
+try{if(window.CSS&&CSS.supports("-webkit-text-security","disc")){const e=$("pw");e.type="text";e.style.webkitTextSecurity="disc";e.setAttribute("autocomplete","off");}}catch{}
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"&&stopped)start();});
 // 音量（配信にシークは無いので、標準のコントロールは使わず音量だけを別に用意。iPhoneなど音量をページから変えられない端末では隠す）
 (()=>{const a=$("a"),v=$("vol"),t=a.volume;a.volume=.5;if(Math.abs(a.volume-.5)>.01)$("volRow").hidden=true;a.volume=t;

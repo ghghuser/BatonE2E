@@ -69,9 +69,9 @@ internal static class ConfigTests
             T.Check("登録ミラー一覧: 20件までは保存でき、21件は不可", new AppSettings { AllowedMirrors = Many(20) }.Check() == null
                 && new AppSettings { AllowedMirrors = Many(21) }.Check()?.Key == "gui.err.mirrormany");
             T.Check("登録ミラー一覧: ミラー側では検査しない", new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/x", ViewPort = 9000, AllowedMirrors = "ftp://x" }.Check() == null);
-            T.Check("ミラー対策の警告: 元の「誰でも」とミラーのページ配信は警告し、使わない側の設定では出ない",
+            T.Check("ミラー対策の警告: 元の「誰でも」は警告し、ミラーのページ配信は警告せず、使わない側の設定では出ない",
                 new AppSettings { MirrorPolicy = "any" }.SecurityWarnings().SequenceEqual(new[] { "gui.sec.anymirror" })
-                && new AppSettings { Mode = "mirror", MirrorServePage = true }.SecurityWarnings().SequenceEqual(new[] { "gui.sec.mirrorpage" })
+                && new AppSettings { Mode = "mirror", MirrorServePage = true }.SecurityWarnings().Count == 0   // ミラー運営者自身には警告しない
                 && new AppSettings { MirrorServePage = true }.SecurityWarnings().Count == 0
                 && new AppSettings { Mode = "mirror", MirrorPolicy = "any" }.SecurityWarnings().Count == 0);
             var src = new AppSettings { AllowedMirrors = "https://m.example/x", MirrorPolicy = "any", MirrorServePage = true, ViewPassword = "abcdefgh", SourcePassword = "src-secret" }.ToEngineOptions();

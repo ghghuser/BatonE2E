@@ -140,7 +140,7 @@ internal static class MirrorTests
         using var http = new HttpClient();
         var mpage = await http.GetStringAsync($"http://127.0.0.1:{mo.ViewPort}{mo.ViewPath}");
         T.Check("ミラー結合: 視聴ページのパスは 上流のパス+_mirror-番号", mo.ViewPath == "/_mirror-1" && mpage.Contains("E2ERADIO1"));
-        T.Check("ミラー結合: 題名は「元の題名(鏡N)」", mpage.Contains("<title>ライブ配信(" + BatonE2E.Core.Loc.Get("gui.mirror.suffix", 1) + ")</title>"));
+        T.Check("ミラー結合: 題名は「元の題名 (鏡N)」", mpage.Contains("<title>ライブ配信 (" + BatonE2E.Core.Loc.Get("gui.mirror.suffix", 1) + ")</title>"));
         T.Check("ミラー結合: ミラーでは視聴ページの差し替えを受け付けない", !mpage.Contains("CUSTOM-PAGE-MARK"));
         var other = await http.GetAsync($"http://127.0.0.1:{mo.ViewPort}/");
         T.Check("ミラー結合: 決められたパス以外は404", other.StatusCode == System.Net.HttpStatusCode.NotFound);

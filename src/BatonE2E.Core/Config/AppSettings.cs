@@ -178,7 +178,6 @@ public sealed class AppSettings
             if (!EngineOptions.IsLoopbackBind(SourceBind)) w.Add("gui.sec.extbind");
             if (MirrorPolicy == "any") w.Add("gui.sec.anymirror");
         }
-        else if (MirrorServePage) w.Add("gui.sec.mirrorpage");
         if (MaxConnPerClient == 0) w.Add("gui.sec.noconnlimit");
         if (RateMaxRequests == 0 || RateWindowSec == 0 || RateBanSec == 0) w.Add("gui.sec.norate");
         if (!UseProxyHeader) w.Add("gui.sec.noproxy");
