@@ -70,33 +70,18 @@ public partial class MainWindow
 
         // ===== 中継タブ（配信ソフトから受けて中継する設定） =====
         UseForm(gSet, 1);
+        // 目的の順: 配信ソフトから受ける → 視聴者に見せる → 守る → ミラー
         Group("gui.grp.net");
         tbSrcBind = Txt(200);
         Row("gui.set.srcbind", tbSrcBind, "gui.tip.srcbind", "SourceBind", EngineOptions.MinExternalSourcePasswordLength);
         tbSrcPort = Txt(100);
         Row("gui.set.srcport", tbSrcPort, "gui.tip.srcport", "SourcePort");
-        tbViewPort = Txt(100);
-        Row("gui.set.viewport", tbViewPort, "gui.tip.viewport", "ViewPort");
-        tbViewPath = Txt(340);
-        Row("gui.set.viewpath", tbViewPath, "gui.tip.viewpath", "ViewPath");
         tbMount = Txt(340);
         Row("gui.set.mount", tbMount, "gui.tip.mount", "Mount");
-        tbPageTitle = Txt(340);
-        Row("gui.set.title", tbPageTitle, "gui.tip.title", "PageTitle");
-        tbMaxViewers = Txt(100);
-        Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
-
-        Group("gui.grp.pass");
         tbSrcPass = Txt(340);
         btnGenSrc = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenSrc.Click += (_, _) => tbSrcPass.Text = PassphraseGenerator.Generate(4, 4);
         Row("gui.set.srcpass", HPanel(tbSrcPass, btnGenSrc), "gui.tip.srcpass", "SourcePassword");
-        tbViewPass = Txt(340);
-        btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
-        btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
-        Row("gui.set.viewpass", HPanel(tbViewPass, btnGenView), "gui.tip.viewpass", "ViewPassword", AppSettings.MinViewPasswordLength, AppSettings.RecommendedViewPasswordLength);
-
-        Group("gui.grp.sec");
         rbTlsAuto = Choice(Loc.Get("gui.tls.auto"), "tls");
         rbTlsOn = Choice(Loc.Get("gui.tls.on"), "tls");
         rbTlsOff = Choice(Loc.Get("gui.tls.off"), "tls");
@@ -106,6 +91,20 @@ public partial class MainWindow
         rbConflictNew = Segment(Loc.Get("gui.conflict.new"), "conflict");
         rbConflictKeep = Segment(Loc.Get("gui.conflict.keep"), "conflict");
         Row("gui.set.conflict", Segmented(rbConflictNew, rbConflictKeep), "gui.tip.conflict", "KeepFirstSource");
+
+        Group("gui.grp.view");
+        tbViewPort = Txt(100);
+        Row("gui.set.viewport", tbViewPort, "gui.tip.viewport", "ViewPort");
+        tbViewPath = Txt(340);
+        Row("gui.set.viewpath", tbViewPath, "gui.tip.viewpath", "ViewPath");
+        tbPageTitle = Txt(340);
+        Row("gui.set.title", tbPageTitle, "gui.tip.title", "PageTitle");
+        tbMaxViewers = Txt(100);
+        Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
+        tbViewPass = Txt(340);
+        btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+        btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
+        Row("gui.set.viewpass", HPanel(tbViewPass, btnGenView), "gui.tip.viewpass", "ViewPassword", AppSettings.MinViewPasswordLength, AppSettings.RecommendedViewPasswordLength);
 
         Group("gui.grp.access");
         tbConnLimit = Txt(100);
