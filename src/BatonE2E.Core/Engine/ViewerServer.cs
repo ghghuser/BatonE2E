@@ -146,6 +146,7 @@ internal sealed class ViewerServer : IAsyncDisposable
     {
         if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
         var remote = ctx.Items["clientIp"] as string ?? "?";
+        if (_hub.Paused) { ctx.Response.StatusCode = 503; return; }
         if (!_ac.TryAcquire(remote))
         {
             _hub.Stats.Connections.Reject(RejectKind.ConnLimit);

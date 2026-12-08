@@ -171,7 +171,19 @@ internal static class IntegrationTests
         try { using var v3 = new ClientWebSocket(); await v3.ConnectAsync(new Uri($"ws://127.0.0.1:{o.ViewPort}/ws"), CancellationToken.None); }
         catch (WebSocketException) { rejected = true; }
         T.Check("結合: 上限を超える接続は拒否", rejected);
-        T.Check("結合: 拒否された接続は延べ接続に数えない", eng.Stats.TotalViewers == 2 && eng.Stats.PeakViewers == 2);
+        eng.SetMaxViewers(3);
+        var raised = true;
+        try { using var v4 = new ClientWebSocket(); await v4.ConnectAsync(new Uri($"ws://127.0.0.1:{o.ViewPort}/ws"), CancellationToken.None); }
+        catch (WebSocketException) { raised = false; }
+        T.Check("結合: 中継中に上限を上げると接続できる", raised);
+        eng.SetPaused(true);
+        var paused = false;
+        try { using var v5 = new ClientWebSocket(); await v5.ConnectAsync(new Uri($"ws://127.0.0.1:{o.ViewPort}/ws"), CancellationToken.None); }
+        catch (WebSocketException) { paused = true; }
+        T.Check("結合: 一時停止中は新しい接続を断る", paused);
+        eng.SetPaused(false);
+        eng.SetMaxViewers(2);
+        T.Check("結合: 拒否された接続は延べ接続に数えない", eng.Stats.TotalViewers == 3 && eng.Stats.PeakViewers == 3);
 
         // 視聴ページ
         using var http = new HttpClient();

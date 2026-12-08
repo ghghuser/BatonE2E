@@ -19,7 +19,13 @@ public sealed class StreamHub
     private string _upKey = "";
     private long _upSeq = -1;
     private readonly FrameDecryptor? _monitor;   // 自己検査用（暗号化結果を自分で復号して照合）
-    private readonly int _max;
+    private volatile int _max;
+    private volatile bool _paused;
+
+    /// <summary>視聴者の上限。中継中でも変えられる（減らしても、接続中の人は切らない）。</summary>
+    public int MaxViewers { get => _max; set => _max = Math.Max(1, value); }
+    /// <summary>新しい接続の一時停止。接続中の視聴者はそのまま。</summary>
+    public bool Paused { get => _paused; set => _paused = value; }
     private readonly EngineStats _stats;
     private readonly object _lock = new();
     private readonly List<ViewerConnection> _viewers = new();
@@ -55,7 +61,7 @@ public sealed class StreamHub
     {
         lock (_lock)
         {
-            if (_viewers.Count >= _max) return null;
+            if (_paused || _viewers.Count >= _max) return null;
             ViewerConnection v;
             if (_mirror)
             {

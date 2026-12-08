@@ -110,6 +110,7 @@ public partial class MainWindow
         Row("gui.set.title", tbPageTitle, "gui.tip.title", "PageTitle");
         tbMaxViewers = Txt(100);
         Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
+        ApplyMaxOnCommit(tbMaxViewers);
         tbViewPass = Txt(280);
         btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
@@ -190,6 +191,7 @@ public partial class MainWindow
         tbMaxViewers2 = Txt(100);
         LinkText(tbMaxViewers, tbMaxViewers2);
         Row("gui.set.maxviewers", tbMaxViewers2, "gui.tip.maxviewers", "MaxViewers");
+        ApplyMaxOnCommit(tbMaxViewers2);
         Note("gui.mirror.sharednote");
 
         // ===== 設定タブ（このPC・このアプリの設定。プロファイルには含めない） =====
@@ -756,6 +758,20 @@ public partial class MainWindow
     }
 
     /// <summary>中継中に、動作中の設定と画面の内容が違う間は、「中継を開始し直すまで反映されない」ことを常に表示する。</summary>
+    /// <summary>最大視聴者数は、中継中でも入力を確定した時点（Enter・欄を離れる）で反映する。</summary>
+    private void ApplyMaxOnCommit(TextBox box)
+    {
+        void Apply()
+        {
+            if (_engine == null || !int.TryParse(box.Text.Trim(), out var n) || n < 1 || n > 1000) return;
+            _engine.SetMaxViewers(n);
+            if (_running != null) _running.MaxViewers = n;
+            UpdatePending();
+        }
+        box.LostKeyboardFocus += (_, _) => Apply();
+        box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Apply(); };
+    }
+
     private void UpdatePending()
     {
         if (tbPending == null || tbPending2 == null) return;

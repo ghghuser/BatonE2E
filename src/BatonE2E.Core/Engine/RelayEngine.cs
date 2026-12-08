@@ -20,6 +20,23 @@ public sealed class RelayEngine : IAsyncDisposable
     public StreamHub? Hub { get; private set; }
     public EngineOptions Options => _o;
 
+    /// <summary>中継中に視聴者の上限を変える。</summary>
+    public void SetMaxViewers(int max)
+    {
+        if (Hub == null || max == _o.MaxViewers) return;
+        _o.MaxViewers = max;
+        Hub.MaxViewers = max;
+        AppLog.Info(Loc.Get("log.viewer.max", max));
+    }
+
+    /// <summary>新しい視聴者の受け付けを一時停止・再開する。</summary>
+    public void SetPaused(bool paused)
+    {
+        if (Hub == null || Hub.Paused == paused) return;
+        Hub.Paused = paused;
+        AppLog.Info(Loc.Get(paused ? "log.viewer.paused" : "log.viewer.resumed"));
+    }
+
     /// <summary>画面の操作で、視聴者を切断する（一定時間は再接続させない）。</summary>
     public void DisconnectViewer(string ip, int blockSeconds)
     {

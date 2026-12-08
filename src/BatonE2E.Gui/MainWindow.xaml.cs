@@ -42,6 +42,10 @@ public partial class MainWindow : Window
         _errBrush = (Brush)FindResource("ErrBrush");
         _textBrush = (Brush)FindResource("TextBrush");
         Title = AppInfo.Title;
+        chkPause.Content = Loc.Get("gui.conn.pause");
+        chkPause.ToolTip = Loc.Get("gui.tip.pause");
+        chkPause.Checked += (_, _) => _engine?.SetPaused(true);
+        chkPause.Unchecked += (_, _) => _engine?.SetPaused(false);
         // 右の欄は、左のメイン画面の最小幅を残した範囲までしか広げない（超えると右側がはみ出して崩れる）
         gRoot.SizeChanged += (_, e) => colSide.MaxWidth = Math.Max(colSide.MinWidth, e.NewSize.Width - gRoot.ColumnDefinitions[0].MinWidth);
 
@@ -401,12 +405,15 @@ public partial class MainWindow : Window
             UpdateTiles(null);
             tbSource.Text = "";
             tbProblem.Text = "";
+            chkPause.IsEnabled = false;
+            chkPause.IsChecked = false;
             tbConnSummary.Text = "";
             spConn.Children.Clear();
             _connShown = null;
             return;
         }
         var st = eng.Stats;
+        chkPause.IsEnabled = true;
         UpdateConnections(eng);
         var live = st.SourceActive;
         var mirror = eng.Options.IsMirror;
