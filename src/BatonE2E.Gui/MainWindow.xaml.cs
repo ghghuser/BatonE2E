@@ -21,13 +21,6 @@ public partial class MainWindow : Window
 {
     private const int MaxLogLines = 5000;
 
-    /// <summary>右の欄の開閉ボタンの文字。閉じていれば「設定 »」（右へ開く）、開いていれば「« 設定」（しまう）。</summary>
-    private void UpdateToggle()
-    {
-        var set = Loc.Get("gui.tab.settings");
-        tglSet.Content = tglSet.IsChecked == true ? "« " + set : set + " »";
-    }
-
     private AppSettings _set;
     /// <summary>いま使っているプロファイル名（保存時に config.json へ記録）。</summary>
     private string _curProfile = "";
@@ -53,12 +46,10 @@ public partial class MainWindow : Window
         AppLog.Written += (lv, line) => _pending.Enqueue((lv, line));
 
         // 文言
-        UpdateToggle();
         rbStatus.Content = Loc.Get("gui.tab.main");
         rbRelay.Content = Loc.Get("gui.tab.relay");
         rbMirror.Content = Loc.Get("gui.tab.mirror");
-        rbSystem.Content = Loc.Get("gui.tab.system");
-        rbHelp.Content = Loc.Get("gui.btn.help");
+        btnGear.ToolTip = Loc.Get("gui.gear.tip");
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
         tbBoxConn.Text = Loc.Get("gui.box.conn");
@@ -86,15 +77,11 @@ public partial class MainWindow : Window
         rbStatus.Checked += (_, _) => ShowPanel(0);
         rbRelay.Checked += (_, _) => ShowPanel(1);
         rbMirror.Checked += (_, _) => ShowPanel(2);
-        rbSystem.Checked += (_, _) => ShowPanel(3);
-        rbHelp.Click += (_, _) => { rbHelp.IsChecked = false; OpenHelp(); };
-        tglSet.Checked += (_, _) => { UpdateToggle(); SetSideOpen(true); };
-        tglSet.Unchecked += (_, _) => { UpdateToggle(); SetSideOpen(false); };
+        btnGear.Click += (_, _) => OpenGear(GearTab.Settings);
         rbLogAll.Checked += (_, _) => RebuildLog();
         rbLogWarn.Checked += (_, _) => RebuildLog();
         btnStartStop.Click += OnStartStop;
         btnBell.Click += (_, _) => chkSoundOn.IsChecked = chkSoundOn.IsChecked != true;
-        splitSide.DragCompleted += (_, _) => RememberSideWidth();
         btnLogCopy.Click += (_, _) => CopyText(txtLog.Text);
         btnLogSave.Click += OnLogSave;
         btnLogClear.Click += (_, _) => { _logs.Clear(); txtLog.Clear(); tbLogCount.Text = Loc.Get("gui.log.lines", 0); };
@@ -113,7 +100,6 @@ public partial class MainWindow : Window
             AppLog.Info(Loc.Get("gui.set.restored"));
         }
         UpdateSecBanner();
-        ApplySideInstant(true);
         RestoreUiState();
         ShowStoppedValues();
         UpdateStats();
@@ -161,8 +147,6 @@ public partial class MainWindow : Window
         public double Width { get; set; }
         public double Height { get; set; }
         public bool Maximized { get; set; }
-        /// <summary>右の欄が開いているか。null は旧い画面構成の window.json（大きさを引き継がない）。</summary>
-        public bool? SideOpen { get; set; }
         public double SideWidth { get; set; }
         /// <summary>右の欄のうち、ログ欄が占める高さの割合。</summary>
         public double LogRatio { get; set; }
@@ -177,7 +161,7 @@ public partial class MainWindow : Window
             if (!File.Exists(UiStatePath)) return;
             var u = System.Text.Json.JsonSerializer.Deserialize<UiState>(File.ReadAllText(UiStatePath));
             if (u == null) return;
-            if (u.SideOpen != null && u.Width >= MinWidth && u.Height >= MinHeight && u.Width < 20000 && u.Height < 20000)
+            if (u.SideWidth > 0 && u.Width >= MinWidth && u.Height >= MinHeight && u.Width < 20000 && u.Height < 20000)
             {
                 // 画面（複数モニター含む）から外れていたら位置は復元しない
                 var vl = SystemParameters.VirtualScreenLeft;
@@ -195,18 +179,12 @@ public partial class MainWindow : Window
                 }
             }
             if (u.Maximized) WindowState = WindowState.Maximized;
-            if (u.SideWidth >= SideMinWidth && u.SideWidth < 4000) _sideWidth = u.SideWidth;
+            if (u.SideWidth >= colSide.MinWidth && u.SideWidth < 4000) colSide.Width = new GridLength(u.SideWidth);
             if (u.LogRatio > 0.05 && u.LogRatio < 0.95)
             {
                 rowTabs.Height = new GridLength(1 - u.LogRatio, GridUnitType.Star);
                 rowLog.Height = new GridLength(u.LogRatio, GridUnitType.Star);
             }
-            var open = u.SideOpen ?? true;
-            _restoring = true;
-            tglSet.IsChecked = open;
-            _restoring = false;
-            ApplySideInstant(open);
-            UpdateToggle();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -223,8 +201,7 @@ public partial class MainWindow : Window
             {
                 Left = b.Left, Top = b.Top, Width = b.Width, Height = b.Height,
                 Maximized = WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && _stateBeforeMin == WindowState.Maximized),
-                SideOpen = tglSet.IsChecked == true,
-                SideWidth = _sideWidth,
+                SideWidth = colSide.Width.Value,
                 LogRatio = LogRatio(),
             };
             File.WriteAllText(UiStatePath, System.Text.Json.JsonSerializer.Serialize(u));
@@ -268,76 +245,19 @@ public partial class MainWindow : Window
 
     private void ShowPanel(int i)
     {
-        // 0=ステータス 1=本家 2=鏡 3=その他。下のメッセージ欄は共通で、中身だけ切り替える
+        // 0=ステータス 1=本家 2=鏡（詳細設定は⚙のウィンドウ）。下のメッセージ欄は共通で、中身だけ切り替える
         svStatus.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
         svRelay.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
         svMirror.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;
-        svSystem.Visibility = i == 3 ? Visibility.Visible : Visibility.Collapsed;
         // プロファイルは「本家」と「鏡」の設定のまとまり（言語やトレイなどシステムの設定は含まない）
         profileBar.Visibility = i is 1 or 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // ---------- 右の欄の開閉 ----------
-
-    private const double SideMinWidth = 440;
-    /// <summary>ウィンドウの最小の幅（右の欄を閉じているとき／開いているとき）。</summary>
-    private const double ClosedMinWidth = 480, OpenMinWidth = 890;
-    /// <summary>右の欄を開いたときの幅（仕切りのドラッグで変わる。次に開くときもこの幅）。</summary>
-    private double _sideWidth = 600;
-    private int _sideAnim;
-    private bool _restoring;
-
-    private void RememberSideWidth()
-    {
-        if (colSide.ActualWidth >= SideMinWidth) _sideWidth = colSide.ActualWidth;
-    }
-
     private double LogRatio()
     {
-        // 閉じている間は実際の高さが取れないので、指定している比率から求める
         var tabs = rowTabs.Height.Value;
         var log = rowLog.Height.Value;
         return tabs + log > 0 ? log / (tabs + log) : 0.5;
-    }
-
-    /// <summary>右の欄を開く／しまう。ウィンドウ自体が右へ広がる・縮む（最大化中や、画面に収まらないときは内側で開閉）。</summary>
-    private async void SetSideOpen(bool open)
-    {
-        if (_restoring) return;
-        var id = ++_sideAnim;
-        var from = colSide.Width.Value;
-        var to = open ? _sideWidth : 0;
-        MinWidth = ClosedMinWidth;
-        colSide.MinWidth = 0;
-        splitSide.Visibility = Visibility.Collapsed;
-        pSide.Visibility = Visibility.Visible;
-        var wa = SystemParameters.WorkArea;
-        var grow = WindowState == WindowState.Normal && Width + (to - from) <= wa.Width;
-        // 画面の右からはみ出すなら、先に左へ寄せる
-        if (grow && open && Left + Width + (to - from) > wa.Right) Left = Math.Max(wa.Left, wa.Right - (Width + (to - from)));
-        var baseWidth = Width - from;
-        const int steps = 10;
-        for (var i = 1; i <= steps; i++)
-        {
-            if (id != _sideAnim) return;
-            var t = i / (double)steps;
-            var v = from + (to - from) * (1 - Math.Pow(1 - t, 3));
-            colSide.Width = new GridLength(v);
-            if (grow) Width = baseWidth + v;
-            await Task.Delay(12);
-        }
-        if (id != _sideAnim) return;
-        if (grow) Width = baseWidth + to;
-        ApplySideInstant(open);
-    }
-
-    private void ApplySideInstant(bool open)
-    {
-        colSide.MinWidth = open ? SideMinWidth : 0;
-        colSide.Width = new GridLength(open ? _sideWidth : 0);
-        pSide.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        splitSide.Visibility = pSide.Visibility;
-        MinWidth = open ? OpenMinWidth : ClosedMinWidth;
     }
 
     // ---------- 開始・停止 ----------
@@ -475,7 +395,7 @@ public partial class MainWindow : Window
         {
             tbState.Text = Loc.Get("gui.state.stopped");
             tbState.Foreground = _textBrush;
-            UpdatePill(null);
+            UpdateDot(null);
             UpdateTiles(null);
             tbSource.Text = "";
             tbConnSummary.Text = "";
@@ -489,7 +409,7 @@ public partial class MainWindow : Window
         var mirror = eng.Options.IsMirror;
         tbState.Text = Loc.Get(mirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running"));
         tbState.Foreground = live ? _okBrush : _textBrush;
-        UpdatePill(eng);
+        UpdateDot(eng);
         UpdateTiles(eng);
         tbSource.Text = mirror ? UpstreamText(st, eng.Options) : live ? Loc.Get("gui.src.active", st.SourceMime) : Loc.Get("gui.src.waiting");
     }
@@ -561,19 +481,11 @@ public partial class MainWindow : Window
         SetTile(Tile.Rejected, rej.ToString(), "", rej > 0 ? "WarnBrush" : null);
     }
 
-    /// <summary>上部の常設の状態表示。どのタブ・欄を開いていても、中継中・ミラー中が分かる。</summary>
-    private void UpdatePill(RelayEngine? eng)
+    /// <summary>状態の枠の丸の色。灰=停止中／黄=入力待ち／緑=入力あり。</summary>
+    private void UpdateDot(RelayEngine? eng)
     {
-        if (eng == null)
-        {
-            tbPill.Text = Loc.Get("gui.state.stopped");
-            pillDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "MutedBrush");
-            return;
-        }
-        var live = eng.Stats.SourceActive;
-        var key = eng.Options.IsMirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running");
-        tbPill.Text = Loc.Get(key) + "  " + Loc.Get("gui.stat.viewers", eng.Hub?.ViewerCount ?? 0);
-        pillDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, live ? "OkBrush" : "WarnBrush");
+        var key = eng == null ? "MutedBrush" : eng.Stats.SourceActive ? "OkBrush" : "WarnBrush";
+        pillDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
     }
 
     // ---------- 接続一覧 ----------

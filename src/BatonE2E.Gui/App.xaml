@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Resources>
     <!-- 書体は左から順に探し、無い（またはその文字を持たない）ときは次へ。UiFont=画面全体、LogFont=ログ欄（等幅） -->
+    <!-- 縦横のスクロールバーが両方出たときの右下の角（既定は明るい「■」に見える）を透明にする -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent"/>
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI Variable, BIZ UDPGothic, Yu Gothic UI</FontFamily>
     <FontFamily x:Key="LogFont">Cascadia Mono, BIZ UDGothic, MS Gothic</FontFamily>
     <SolidColorBrush x:Key="BgBrush" Color="#1E1F22"/>

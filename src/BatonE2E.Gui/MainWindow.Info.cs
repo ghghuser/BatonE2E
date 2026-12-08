@@ -8,40 +8,78 @@ using BatonE2E.Core;
 
 namespace BatonE2E.Gui;
 
-/// <summary>ヘルプのウィンドウ（「ヘルプ」「バージョン」の2タブ）。文言は Lang の ini から。</summary>
+/// <summary>⚙のウィンドウ（「詳細設定」「ヘルプ」「バージョン情報」の3タブ）。文言は Lang の ini から。</summary>
 public partial class MainWindow
 {
     private const string RepoUrl = "https://github.com/ghghuser/BatonE2E";
 
-    private Window? _helpWin;
+    private enum GearTab { Settings, Help, Version }
 
-    /// <summary>ヘルプのウィンドウを開く（すでに開いていれば前へ出す）。</summary>
-    private void OpenHelp()
+    private Window? _gearWin;
+    private TextBlock? _gearMsg;
+    private RadioButton[] _gearTabs = Array.Empty<RadioButton>();
+
+    /// <summary>⚙のウィンドウを開く（すでに開いていれば前へ出す）。</summary>
+    private void OpenGear(GearTab tab)
     {
-        if (_helpWin is { IsLoaded: true }) { _helpWin.Activate(); return; }
+        if (_gearWin != null)
+        {
+            _gearTabs[(int)tab].IsChecked = true;
+            _gearWin.Activate();
+            return;
+        }
         var w = new Window
         {
-            Owner = this, Title = Loc.Get("gui.help.window"), Width = 680, Height = 640, MinWidth = 420, MinHeight = 320,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, FontFamily = FontFamily, FontSize = FontSize,
+            Owner = this, Title = Loc.Get("gui.gear.window"), Width = 680, Height = 640, MinWidth = 480, MinHeight = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, FontFamily = FontFamily, FontSize = FontSize, ShowInTaskbar = false,
         };
         w.SetResourceReference(BackgroundProperty, "BgBrush");
+        w.SourceInitialized += (_, _) => AppTheme.SetTitleBar(w);
+        void TitleBar() => AppTheme.SetTitleBar(w);
+        AppTheme.Changed += TitleBar;
+
+        var pages = new[]
+        {
+            new ScrollViewer { Content = gSys, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto },
+            new ScrollViewer { Content = BuildHelpTab() },
+            new ScrollViewer { Content = BuildVersionTab() },
+        };
         var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-        var help = new RadioButton { Content = Loc.Get("gui.help.title"), GroupName = "helptab", IsChecked = true };
-        var ver = new RadioButton { Content = Loc.Get("gui.tab.version"), GroupName = "helptab" };
-        foreach (var r in new[] { help, ver }) { r.SetResourceReference(StyleProperty, "TabButton"); r.Width = 140; tabs.Children.Add(r); }
-        var svHelp = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildHelpTab() };
-        var svVer = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildVersionTab(), Visibility = Visibility.Collapsed };
-        help.Checked += (_, _) => { svHelp.Visibility = Visibility.Visible; svVer.Visibility = Visibility.Collapsed; };
-        ver.Checked += (_, _) => { svHelp.Visibility = Visibility.Collapsed; svVer.Visibility = Visibility.Visible; };
-        var body = new Border { CornerRadius = new CornerRadius(0, 6, 6, 6), Padding = new Thickness(14), Child = new Grid { Children = { svHelp, svVer } } };
+        _gearTabs = new[] { "gui.tab.system", "gui.help.title", "gui.tab.version" }
+            .Select(k => new RadioButton { Content = Loc.Get(k), GroupName = "geartab", Width = 140 }).ToArray();
+        var area = new Grid();
+        for (var n = 0; n < pages.Length; n++)
+        {
+            var page = pages[n];
+            page.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            page.Visibility = Visibility.Collapsed;
+            _gearTabs[n].SetResourceReference(StyleProperty, "TabButton");
+            _gearTabs[n].Checked += (_, _) => page.Visibility = Visibility.Visible;
+            _gearTabs[n].Unchecked += (_, _) => page.Visibility = Visibility.Collapsed;
+            tabs.Children.Add(_gearTabs[n]);
+            area.Children.Add(page);
+        }
+        _gearMsg = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        var inner = new DockPanel();
+        DockPanel.SetDock(_gearMsg, Dock.Bottom);
+        inner.Children.Add(_gearMsg);
+        inner.Children.Add(area);
+        var body = new Border { CornerRadius = new CornerRadius(0, 6, 6, 6), Padding = new Thickness(14), Child = inner };
         body.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
         var root = new DockPanel { Margin = new Thickness(14) };
         DockPanel.SetDock(tabs, Dock.Top);
         root.Children.Add(tabs);
         root.Children.Add(body);
         w.Content = root;
-        w.Closed += (_, _) => _helpWin = null;
-        _helpWin = w;
+        w.Closed += (_, _) =>
+        {
+            pages[0].Content = null;   // 詳細設定の入力欄は、次に開くときも使う
+            AppTheme.Changed -= TitleBar;
+            _gearWin = null;
+            _gearMsg = null;
+        };
+        _gearWin = w;
+        _gearTabs[(int)tab].IsChecked = true;
         w.Show();
     }
 

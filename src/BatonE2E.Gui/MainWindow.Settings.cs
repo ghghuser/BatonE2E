@@ -29,6 +29,8 @@ public partial class MainWindow
     private RadioButton rbPolicyListed = null!, rbPolicyAny = null!, rbOrderOrigin = null!, rbOrderMirrors = null!;
     private TextBlock tbMirrorPreview = null!;
     private Border _notifyModeBox = null!;
+    /// <summary>詳細設定（⚙のウィンドウに表示する）。ウィンドウを閉じていても入力欄は保持する。</summary>
+    private readonly Grid gSys = new() { Margin = new Thickness(4, 2, 10, 8) };
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
     private int _curTab;            // その番号（1=本家 2=鏡 3=その他）
     private CheckBox chkMirrorPage = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
@@ -267,8 +269,8 @@ public partial class MainWindow
 
     private void SelectTab(int i)
     {
-        tglSet.IsChecked = true;   // 問題のある項目が見えるように、設定欄を開く
-        (i switch { 2 => rbMirror, 3 => rbSystem, _ => rbRelay }).IsChecked = true;
+        if (i == 3) { OpenGear(GearTab.Settings); return; }
+        (i == 2 ? rbMirror : rbRelay).IsChecked = true;
     }
 
     private void Note(string key)
@@ -661,14 +663,19 @@ public partial class MainWindow
 
     private void SetMsg(string text, Msg kind = Msg.Muted)
     {
-        tbSetMsg.Text = text;
-        tbSetMsg.Foreground = kind switch
+        // 詳細設定のウィンドウを開いているときは、そちらにも出す（原因の近くに表示する）
+        foreach (var t in new[] { tbSetMsg, _gearMsg })
         {
-            Msg.Ok => _okBrush,
-            Msg.Err => _errBrush,
-            Msg.Warn => (Brush)FindResource("WarnBrush"),
-            _ => (Brush)FindResource("MutedBrush"),
-        };
+            if (t == null) continue;
+            t.Text = text;
+            t.Foreground = kind switch
+            {
+                Msg.Ok => _okBrush,
+                Msg.Err => _errBrush,
+                Msg.Warn => (Brush)FindResource("WarnBrush"),
+                _ => (Brush)FindResource("MutedBrush"),
+            };
+        }
     }
 
     private static string IssueText(AppSettings.Issue i) => Loc.Get(i.Key, i.Args);
