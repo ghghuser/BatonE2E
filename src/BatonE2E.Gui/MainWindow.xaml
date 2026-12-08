@@ -4,7 +4,7 @@
         Width="1180" Height="760" MinWidth="890" MinHeight="520"
         Background="{DynamicResource BgBrush}" WindowStartupLocation="CenterScreen"
         FontFamily="{StaticResource UiFont}" FontSize="13">
-  <Grid Margin="14">
+  <Grid x:Name="gRoot" Margin="14">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" MinWidth="400"/>
         <ColumnDefinition x:Name="colSide" Width="600" MinWidth="440"/>

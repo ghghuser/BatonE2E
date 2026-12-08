@@ -42,6 +42,8 @@ public partial class MainWindow : Window
         _errBrush = (Brush)FindResource("ErrBrush");
         _textBrush = (Brush)FindResource("TextBrush");
         Title = AppInfo.Title;
+        // 右の欄は、左のメイン画面の最小幅を残した範囲までしか広げない（超えると右側がはみ出して崩れる）
+        gRoot.SizeChanged += (_, e) => colSide.MaxWidth = Math.Max(colSide.MinWidth, e.NewSize.Width - gRoot.ColumnDefinitions[0].MinWidth);
 
         AppLog.Written += (lv, line) => _pending.Enqueue((lv, line));
 
@@ -201,7 +203,7 @@ public partial class MainWindow : Window
             {
                 Left = b.Left, Top = b.Top, Width = b.Width, Height = b.Height,
                 Maximized = WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && _stateBeforeMin == WindowState.Maximized),
-                SideWidth = colSide.Width.Value,
+                SideWidth = Math.Min(colSide.Width.Value, colSide.MaxWidth),
                 LogRatio = LogRatio(),
             };
             File.WriteAllText(UiStatePath, System.Text.Json.JsonSerializer.Serialize(u));

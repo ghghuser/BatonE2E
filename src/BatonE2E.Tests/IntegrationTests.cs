@@ -121,6 +121,29 @@ internal static class IntegrationTests
         await WaitAsync(() => v.Has(FrameType.Metadata, "曲名 A"));
         T.Check("結合: 曲名が暗号化されて視聴者へ届く", v.Has(FrameType.Metadata, "曲名 A"));
 
+        // AAC+ の別名は audio/aac として扱う
+        await SendAsync(o.SourcePort, $"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/aacp\r\n\r\n", Array.Empty<byte>());
+        await WaitAsync(() => eng.Stats.SourceMime == "audio/aac");
+        T.Check("結合: audio/aacp は audio/aac になる", eng.Stats.SourceMime == "audio/aac");
+
+        // 何も届かない送信元は切断される
+        var usual = o.SourceIdleTimeout;
+        o.SourceIdleTimeout = TimeSpan.FromSeconds(1);
+        using (var silent = new TcpClient())
+        {
+            await silent.ConnectAsync("127.0.0.1", o.SourcePort);
+            var ss = silent.GetStream();
+            await ss.WriteAsync(Encoding.Latin1.GetBytes($"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/mpeg\r\n\r\n"));
+            var rb = new byte[256];
+            using var limit = new CancellationTokenSource(10_000);
+            var closed = false;
+            try { while (await ss.ReadAsync(rb, limit.Token) > 0) { } closed = true; }
+            catch (IOException) { closed = true; }
+            catch (OperationCanceledException) { }
+            T.Check("結合: 無通信の送信元は切断される", closed);
+        }
+        o.SourceIdleTimeout = usual;
+
         // 認証失敗・不明形式
         var bad = Convert.ToBase64String(Encoding.UTF8.GetBytes("source:wrong"));
         var a1 = await SendAsync(o.SourcePort, $"PUT /m HTTP/1.1\r\nAuthorization: Basic {bad}\r\n\r\n", Array.Empty<byte>());

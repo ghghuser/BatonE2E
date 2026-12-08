@@ -216,11 +216,20 @@ internal sealed partial class SourceListener : IAsyncDisposable
         var buf = new byte[_o.ChunkSize];
         var fill = 0;
         var sw = Stopwatch.StartNew();
+        // 回線が黙って切れた送信元を残さないよう、一定時間なにも届かなければ切断する
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
             while (true)
             {
-                var n = await body.ReadAsync(buf.AsMemory(fill), ct);
+                idle.CancelAfter(_o.SourceIdleTimeout);
+                int n;
+                try { n = await body.ReadAsync(buf.AsMemory(fill), idle.Token); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    AppLog.Warn(Loc.Get("log.source.idle", (int)_o.SourceIdleTimeout.TotalSeconds));
+                    break;
+                }
                 if (n == 0) break;
                 total += n; _st.AddBytesIn(n); fill += n;
                 if (fill == buf.Length || sw.ElapsedMilliseconds >= FlushMs)
@@ -298,6 +307,8 @@ internal sealed partial class SourceListener : IAsyncDisposable
     {
         var m = (raw ?? "").Split(';')[0].Trim().ToLowerInvariant();
         if (m.Length == 0 || m == "audio/mp3") return "audio/mpeg";
+        // AAC+（HE-AAC）の別名。ブラウザは audio/aac でないと受け付けない
+        if (m is "audio/aacp" or "audio/x-aac") return "audio/aac";
         if (MimeRegex().IsMatch(m)) return m;
         AppLog.Warn(Loc.Get("log.source.mime", Sanitize(m)));
         return "audio/mpeg";
