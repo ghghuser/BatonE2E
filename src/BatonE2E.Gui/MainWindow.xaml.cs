@@ -21,13 +21,11 @@ public partial class MainWindow : Window
 {
     private const int MaxLogLines = 5000;
 
-    /// <summary>開閉ボタンの文字。ログ（右の欄）は、閉じていれば「ログ »」（右へ開く）・開いていれば「« ログ」（しまう）。設定（左の欄）はその鏡写し（閉じていれば「« 設定」・開いていれば「設定 »」）。</summary>
-    private void UpdateToggles()
+    /// <summary>右の欄の開閉ボタンの文字。閉じていれば「設定 »」（右へ開く）、開いていれば「« 設定」（しまう）。</summary>
+    private void UpdateToggle()
     {
-        var log = Loc.Get("gui.tab.log");
-        tglLog.Content = tglLog.IsChecked == true ? "« " + log : log + " »";
         var set = Loc.Get("gui.tab.settings");
-        tglSet.Content = tglSet.IsChecked == true ? set + " »" : "« " + set;
+        tglSet.Content = tglSet.IsChecked == true ? "« " + set : set + " »";
     }
 
     private AppSettings _set;
@@ -55,13 +53,12 @@ public partial class MainWindow : Window
         AppLog.Written += (lv, line) => _pending.Enqueue((lv, line));
 
         // 文言
-        _logPane = new SidePane(colLog, pLog, splitLog, 410, 240, false);
-        _setPane = new SidePane(colSet, pSetPane, splitSet, 500, 340, true);
-        btnHelp.Content = Loc.Get("gui.btn.help");
-        UpdateToggles();
+        UpdateToggle();
+        rbStatus.Content = Loc.Get("gui.tab.main");
         rbRelay.Content = Loc.Get("gui.tab.relay");
         rbMirror.Content = Loc.Get("gui.tab.mirror");
         rbSystem.Content = Loc.Get("gui.tab.system");
+        rbHelp.Content = Loc.Get("gui.btn.help");
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
         tbBoxConn.Text = Loc.Get("gui.box.conn");
@@ -86,20 +83,18 @@ public partial class MainWindow : Window
         BuildSettingsForm();
 
         // 操作
+        rbStatus.Checked += (_, _) => ShowPanel(0);
         rbRelay.Checked += (_, _) => ShowPanel(1);
         rbMirror.Checked += (_, _) => ShowPanel(2);
         rbSystem.Checked += (_, _) => ShowPanel(3);
-        tglLog.Checked += (_, _) => { UpdateToggles(); SetPaneOpen(_logPane, true); };
-        tglLog.Unchecked += (_, _) => { UpdateToggles(); SetPaneOpen(_logPane, false); };
-        tglSet.Checked += (_, _) => { UpdateToggles(); SetPaneOpen(_setPane, true); };
-        tglSet.Unchecked += (_, _) => { UpdateToggles(); SetPaneOpen(_setPane, false); };
-        btnHelp.Click += (_, _) => OpenHelp();
+        rbHelp.Click += (_, _) => { rbHelp.IsChecked = false; OpenHelp(); };
+        tglSet.Checked += (_, _) => { UpdateToggle(); SetSideOpen(true); };
+        tglSet.Unchecked += (_, _) => { UpdateToggle(); SetSideOpen(false); };
         rbLogAll.Checked += (_, _) => RebuildLog();
         rbLogWarn.Checked += (_, _) => RebuildLog();
         btnStartStop.Click += OnStartStop;
         btnBell.Click += (_, _) => chkSoundOn.IsChecked = chkSoundOn.IsChecked != true;
-        splitLog.DragCompleted += (_, _) => _logPane.Remember();
-        splitSet.DragCompleted += (_, _) => _setPane.Remember();
+        splitSide.DragCompleted += (_, _) => RememberSideWidth();
         btnLogCopy.Click += (_, _) => CopyText(txtLog.Text);
         btnLogSave.Click += OnLogSave;
         btnLogClear.Click += (_, _) => { _logs.Clear(); txtLog.Clear(); tbLogCount.Text = Loc.Get("gui.log.lines", 0); };
@@ -118,6 +113,7 @@ public partial class MainWindow : Window
             AppLog.Info(Loc.Get("gui.set.restored"));
         }
         UpdateSecBanner();
+        ApplySideInstant(true);
         RestoreUiState();
         ShowStoppedValues();
         UpdateStats();
@@ -165,8 +161,11 @@ public partial class MainWindow : Window
         public double Width { get; set; }
         public double Height { get; set; }
         public bool Maximized { get; set; }
-        public bool LogOpen { get; set; } = true;
-        public bool SettingsOpen { get; set; }
+        /// <summary>右の欄が開いているか。null は旧い画面構成の window.json（大きさを引き継がない）。</summary>
+        public bool? SideOpen { get; set; }
+        public double SideWidth { get; set; }
+        /// <summary>右の欄のうち、ログ欄が占める高さの割合。</summary>
+        public double LogRatio { get; set; }
     }
 
     private static string UiStatePath => Path.Combine(AppContext.BaseDirectory, "window.json");
@@ -178,7 +177,7 @@ public partial class MainWindow : Window
             if (!File.Exists(UiStatePath)) return;
             var u = System.Text.Json.JsonSerializer.Deserialize<UiState>(File.ReadAllText(UiStatePath));
             if (u == null) return;
-            if (u.Width >= MinWidth && u.Height >= MinHeight && u.Width < 20000 && u.Height < 20000)
+            if (u.SideOpen != null && u.Width >= MinWidth && u.Height >= MinHeight && u.Width < 20000 && u.Height < 20000)
             {
                 // 画面（複数モニター含む）から外れていたら位置は復元しない
                 var vl = SystemParameters.VirtualScreenLeft;
@@ -196,13 +195,18 @@ public partial class MainWindow : Window
                 }
             }
             if (u.Maximized) WindowState = WindowState.Maximized;
-            _logPane.Suppress = _setPane.Suppress = true;
-            tglLog.IsChecked = u.LogOpen;
-            tglSet.IsChecked = u.SettingsOpen;
-            ApplyPaneInstant(_logPane, u.LogOpen);
-            ApplyPaneInstant(_setPane, u.SettingsOpen);
-            _logPane.Suppress = _setPane.Suppress = false;
-            UpdateToggles();
+            if (u.SideWidth >= SideMinWidth && u.SideWidth < 4000) _sideWidth = u.SideWidth;
+            if (u.LogRatio > 0.05 && u.LogRatio < 0.95)
+            {
+                rowTabs.Height = new GridLength(1 - u.LogRatio, GridUnitType.Star);
+                rowLog.Height = new GridLength(u.LogRatio, GridUnitType.Star);
+            }
+            var open = u.SideOpen ?? true;
+            _restoring = true;
+            tglSet.IsChecked = open;
+            _restoring = false;
+            ApplySideInstant(open);
+            UpdateToggle();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -219,8 +223,9 @@ public partial class MainWindow : Window
             {
                 Left = b.Left, Top = b.Top, Width = b.Width, Height = b.Height,
                 Maximized = WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && _stateBeforeMin == WindowState.Maximized),
-                LogOpen = tglLog.IsChecked == true,
-                SettingsOpen = tglSet.IsChecked == true,
+                SideOpen = tglSet.IsChecked == true,
+                SideWidth = _sideWidth,
+                LogRatio = LogRatio(),
             };
             File.WriteAllText(UiStatePath, System.Text.Json.JsonSerializer.Serialize(u));
         }
@@ -263,83 +268,76 @@ public partial class MainWindow : Window
 
     private void ShowPanel(int i)
     {
-        // 1=中継 2=鏡 3=全般。3つは同じ枠（保存ボタンなど）を共有し、中身だけ切り替える
+        // 0=ステータス 1=本家 2=鏡 3=その他。下のメッセージ欄は共通で、中身だけ切り替える
+        svStatus.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
         svRelay.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
         svMirror.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;
         svSystem.Visibility = i == 3 ? Visibility.Visible : Visibility.Collapsed;
-        // プロファイルは「中継」と「鏡」の設定のまとまり（言語やトレイなどシステムの設定は含まない）
+        // プロファイルは「本家」と「鏡」の設定のまとまり（言語やトレイなどシステムの設定は含まない）
         profileBar.Visibility = i is 1 or 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>横から出し入れできる欄（右のログ・左の設定）。開くと、ウィンドウ自体がその向きへ広がる。</summary>
-    private sealed class SidePane
+    // ---------- 右の欄の開閉 ----------
+
+    private const double SideMinWidth = 440;
+    /// <summary>ウィンドウの最小の幅（右の欄を閉じているとき／開いているとき）。</summary>
+    private const double ClosedMinWidth = 480, OpenMinWidth = 890;
+    /// <summary>右の欄を開いたときの幅（仕切りのドラッグで変わる。次に開くときもこの幅）。</summary>
+    private double _sideWidth = 600;
+    private int _sideAnim;
+    private bool _restoring;
+
+    private void RememberSideWidth()
     {
-        public SidePane(ColumnDefinition col, FrameworkElement body, GridSplitter split, double width, double minWidth, bool left)
-        {
-            Col = col; Body = body; Split = split; Width = width; MinWidth = minWidth; Left = left;
-        }
-
-        public ColumnDefinition Col { get; }
-        public FrameworkElement Body { get; }
-        public GridSplitter Split { get; }
-        /// <summary>開いたときの幅（仕切りのドラッグで変わる。次に開くときもこの幅）。</summary>
-        public double Width { get; set; }
-        public double MinWidth { get; }
-        public bool Left { get; }
-        public bool Suppress { get; set; }
-        public int Anim { get; set; }
-
-        public void Remember()
-        {
-            if (Col.ActualWidth >= MinWidth) Width = Col.ActualWidth;
-        }
+        if (colSide.ActualWidth >= SideMinWidth) _sideWidth = colSide.ActualWidth;
     }
 
-    private SidePane _logPane = null!, _setPane = null!;
-
-    /// <summary>欄を開く／しまう。ウィンドウ自体が広がる・縮む（最大化中や、画面に収まらないときは内側で開閉）。</summary>
-    private async void SetPaneOpen(SidePane p, bool open)
+    private double LogRatio()
     {
-        if (p == null || p.Suppress) return;
-        var id = ++p.Anim;
-        var from = p.Col.Width.Value;
-        var to = open ? p.Width : 0;
-        p.Col.MinWidth = 0;
-        p.Split.Visibility = Visibility.Collapsed;
-        p.Body.Visibility = Visibility.Visible;
+        // 閉じている間は実際の高さが取れないので、指定している比率から求める
+        var tabs = rowTabs.Height.Value;
+        var log = rowLog.Height.Value;
+        return tabs + log > 0 ? log / (tabs + log) : 0.5;
+    }
+
+    /// <summary>右の欄を開く／しまう。ウィンドウ自体が右へ広がる・縮む（最大化中や、画面に収まらないときは内側で開閉）。</summary>
+    private async void SetSideOpen(bool open)
+    {
+        if (_restoring) return;
+        var id = ++_sideAnim;
+        var from = colSide.Width.Value;
+        var to = open ? _sideWidth : 0;
+        MinWidth = ClosedMinWidth;
+        colSide.MinWidth = 0;
+        splitSide.Visibility = Visibility.Collapsed;
+        pSide.Visibility = Visibility.Visible;
         var wa = SystemParameters.WorkArea;
         var grow = WindowState == WindowState.Normal && Width + (to - from) <= wa.Width;
-        var rightEdge = Left + Width;
-        if (grow && open)
-        {
-            // 画面からはみ出すなら、先に寄せる（右の欄は左へ、左の欄は右の端を固定したまま左へ広げる）
-            if (p.Left) rightEdge = Math.Max(rightEdge, wa.Left + Width + (to - from));
-            else if (Left + Width + (to - from) > wa.Right) Left = Math.Max(wa.Left, wa.Right - (Width + (to - from)));
-        }
+        // 画面の右からはみ出すなら、先に左へ寄せる
+        if (grow && open && Left + Width + (to - from) > wa.Right) Left = Math.Max(wa.Left, wa.Right - (Width + (to - from)));
         var baseWidth = Width - from;
         const int steps = 10;
         for (var i = 1; i <= steps; i++)
         {
-            if (id != p.Anim) return;
+            if (id != _sideAnim) return;
             var t = i / (double)steps;
             var v = from + (to - from) * (1 - Math.Pow(1 - t, 3));
-            p.Col.Width = new GridLength(v);
-            if (grow) { Width = baseWidth + v; if (p.Left) Left = rightEdge - Width; }
+            colSide.Width = new GridLength(v);
+            if (grow) Width = baseWidth + v;
             await Task.Delay(12);
         }
-        if (id != p.Anim) return;
-        p.Col.Width = new GridLength(to);
-        if (grow) { Width = baseWidth + to; if (p.Left) Left = rightEdge - Width; }
-        if (!open) p.Body.Visibility = Visibility.Collapsed;
-        else { p.Col.MinWidth = p.MinWidth; p.Split.Visibility = Visibility.Visible; }
+        if (id != _sideAnim) return;
+        if (grow) Width = baseWidth + to;
+        ApplySideInstant(open);
     }
 
-    private static void ApplyPaneInstant(SidePane p, bool open)
+    private void ApplySideInstant(bool open)
     {
-        p.Col.MinWidth = open ? p.MinWidth : 0;
-        p.Col.Width = new GridLength(open ? p.Width : 0);
-        p.Body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        p.Split.Visibility = p.Body.Visibility;
+        colSide.MinWidth = open ? SideMinWidth : 0;
+        colSide.Width = new GridLength(open ? _sideWidth : 0);
+        pSide.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        splitSide.Visibility = pSide.Visibility;
+        MinWidth = open ? OpenMinWidth : ClosedMinWidth;
     }
 
     // ---------- 開始・停止 ----------
@@ -480,8 +478,6 @@ public partial class MainWindow : Window
             UpdatePill(null);
             UpdateTiles(null);
             tbSource.Text = "";
-            tbStats.Text = "";
-            tbEnc.Text = "";
             tbConnSummary.Text = "";
             spConn.Children.Clear();
             _connShown = null;
@@ -496,13 +492,6 @@ public partial class MainWindow : Window
         UpdatePill(eng);
         UpdateTiles(eng);
         tbSource.Text = mirror ? UpstreamText(st, eng.Options) : live ? Loc.Get("gui.src.active", st.SourceMime) : Loc.Get("gui.src.waiting");
-        tbStats.Text = Loc.Get("gui.stat.viewers.full", eng.Hub?.ViewerCount ?? 0, st.PeakViewers, st.TotalViewers) + "    "
-                       + Loc.Get("gui.stat.bytes", st.BytesIn / 1024) + "    "
-                       + Loc.Get("gui.stat.frames", st.Frames);
-        if (mirror) { tbEnc.Text = Loc.Get("gui.enc.mirror"); tbEnc.Foreground = _textBrush; }
-        else if (st.CheckNg > 0) { tbEnc.Text = Loc.Get("gui.enc.ng", st.CheckNg); tbEnc.Foreground = _errBrush; }
-        else if (st.Frames == 0) { tbEnc.Text = Loc.Get("gui.enc.idle"); tbEnc.Foreground = _textBrush; }
-        else { tbEnc.Text = Loc.Get("gui.enc.ok", st.CheckOk); tbEnc.Foreground = _okBrush; }
     }
 
     // ---------- モニター（数値のタイル） ----------
@@ -518,14 +507,18 @@ public partial class MainWindow : Window
         {
             var cap = new TextBlock { Text = Loc.Get("gui.tile." + key) };
             cap.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            var val = new TextBlock { FontSize = 22, FontWeight = FontWeights.SemiBold, Text = "—" };
-            var sub = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+            var val = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Text = "—", HorizontalAlignment = HorizontalAlignment.Right };
+            var sub = new TextBlock { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            cap.FontSize = 11;
+            var line = new DockPanel();
+            DockPanel.SetDock(cap, Dock.Left);
+            line.Children.Add(cap);
+            line.Children.Add(val);
             var box = new StackPanel();
-            box.Children.Add(cap);
-            box.Children.Add(val);
+            box.Children.Add(line);
             box.Children.Add(sub);
-            var card = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 8), Child = box };
+            var card = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 6, 6), Child = box };
             card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
             ugTiles.Children.Add(card);
             _tiles[t] = (val, sub);

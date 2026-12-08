@@ -28,7 +28,7 @@ public partial class MainWindow
         var tabs = new StackPanel { Orientation = Orientation.Horizontal };
         var help = new RadioButton { Content = Loc.Get("gui.help.title"), GroupName = "helptab", IsChecked = true };
         var ver = new RadioButton { Content = Loc.Get("gui.tab.version"), GroupName = "helptab" };
-        foreach (var r in new[] { help, ver }) { r.SetResourceReference(StyleProperty, "TabButton"); tabs.Children.Add(r); }
+        foreach (var r in new[] { help, ver }) { r.SetResourceReference(StyleProperty, "TabButton"); r.Width = 140; tabs.Children.Add(r); }
         var svHelp = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildHelpTab() };
         var svVer = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = BuildVersionTab(), Visibility = Visibility.Collapsed };
         help.Checked += (_, _) => { svHelp.Visibility = Visibility.Visible; svVer.Visibility = Visibility.Collapsed; };

@@ -30,7 +30,7 @@ public partial class MainWindow
     private TextBlock tbMirrorPreview = null!;
     private Border _notifyModeBox = null!;
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
-    private int _curTab;            // その番号（1=中継 2=鏡 3=設定）
+    private int _curTab;            // その番号（1=本家 2=鏡 3=その他）
     private CheckBox chkMirrorPage = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
@@ -76,9 +76,9 @@ public partial class MainWindow
         Row("gui.set.srcbind", tbSrcBind, "gui.tip.srcbind", "SourceBind", EngineOptions.MinExternalSourcePasswordLength);
         tbSrcPort = Txt(100);
         Row("gui.set.srcport", tbSrcPort, "gui.tip.srcport", "SourcePort");
-        tbMount = Txt(340);
+        tbMount = Txt(280);
         Row("gui.set.mount", tbMount, "gui.tip.mount", "Mount");
-        tbSrcPass = Txt(340);
+        tbSrcPass = Txt(280);
         btnGenSrc = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenSrc.Click += (_, _) => tbSrcPass.Text = PassphraseGenerator.Generate(4, 4);
         Row("gui.set.srcpass", HPanel(tbSrcPass, btnGenSrc), "gui.tip.srcpass", "SourcePassword");
@@ -95,13 +95,13 @@ public partial class MainWindow
         Group("gui.grp.view");
         tbViewPort = Txt(100);
         Row("gui.set.viewport", tbViewPort, "gui.tip.viewport", "ViewPort");
-        tbViewPath = Txt(340);
+        tbViewPath = Txt(280);
         Row("gui.set.viewpath", tbViewPath, "gui.tip.viewpath", "ViewPath");
-        tbPageTitle = Txt(340);
+        tbPageTitle = Txt(280);
         Row("gui.set.title", tbPageTitle, "gui.tip.title", "PageTitle");
         tbMaxViewers = Txt(100);
         Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
-        tbViewPass = Txt(340);
+        tbViewPass = Txt(280);
         btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
         Row("gui.set.viewpass", HPanel(tbViewPass, btnGenView), "gui.tip.viewpass", "ViewPassword", AppSettings.MinViewPasswordLength, AppSettings.RecommendedViewPasswordLength);
@@ -114,7 +114,7 @@ public partial class MainWindow
         Row("gui.set.rate", ratePanel, "gui.tip.rate", "RateWindowSec,RateMaxRequests,RateBanSec");
         chkProxy = Check(Loc.Get("gui.set.proxy"));
         Row("", chkProxy, "gui.tip.proxy");
-        tbDeny = Txt(420);
+        tbDeny = Txt(340);
         tbDeny.AcceptsReturn = true;
         tbDeny.TextWrapping = TextWrapping.NoWrap;
         tbDeny.Height = 110;
@@ -126,7 +126,7 @@ public partial class MainWindow
 
         // このPCが「元」のとき、視聴ページが使うミラー
         Group("gui.grp.usemirrors");
-        tbMirrorList = Txt(420);
+        tbMirrorList = Txt(340);
         tbMirrorList.AcceptsReturn = true;
         tbMirrorList.TextWrapping = TextWrapping.NoWrap;
         tbMirrorList.Height = 70;
@@ -135,7 +135,7 @@ public partial class MainWindow
         tbMirrorList.VerticalContentAlignment = VerticalAlignment.Top;
         tbMirrorList.FontFamily = new FontFamily("Consolas, MS Gothic");
         tbMirrorList.TextChanged += (_, _) => UpdateMirrorListWarn();
-        tbMirrorListWarn = new TextBlock { TextWrapping = TextWrapping.Wrap, Width = 420, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        tbMirrorListWarn = new TextBlock { TextWrapping = TextWrapping.Wrap, Width = 340, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         tbMirrorListWarn.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
         var listBox = new StackPanel();   // 注意書きは入力欄のすぐ下に（出ていない間は行を広げない）
         listBox.Children.Add(tbMirrorList);
@@ -156,11 +156,11 @@ public partial class MainWindow
         rbModeRelay.Checked += (_, _) => ApplyModeEnabled();
         rbModeMirror.Checked += (_, _) => ApplyModeEnabled();
         Row("gui.set.mode", Segmented(rbModeRelay, rbModeMirror), "gui.tip.mode", "Mode");
-        tbUpstream = Txt(420);
+        tbUpstream = Txt(340);
         Row("gui.set.upstream", tbUpstream, "gui.tip.upstream", "UpstreamUrl");
         tbMirrorNo = Txt(60);
         Row("gui.set.mirrorno", tbMirrorNo, "gui.tip.mirrorno", "MirrorNumber");
-        tbMirrorPreview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Foreground = (Brush)FindResource("MutedBrush"), VerticalAlignment = VerticalAlignment.Center };
+        tbMirrorPreview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 340, Foreground = (Brush)FindResource("MutedBrush"), VerticalAlignment = VerticalAlignment.Center };
         Row("gui.set.mirrorpath", tbMirrorPreview, "gui.tip.mirrorpath");
         chkMirrorPage = Check(Loc.Get("gui.set.mirrorpage"));
         Row("", chkMirrorPage, "gui.tip.mirrorpage");
@@ -209,7 +209,7 @@ public partial class MainWindow
         rbNotifyFirst = Segment(Loc.Get("gui.notify.first"), "notify");
         _notifyModeBox = Segmented(rbNotifyEvery, rbNotifyZero, rbNotifyFirst);
         Row("gui.set.notifymode", _notifyModeBox, "gui.tip.notifymode");
-        tbSound = Txt(300);
+        tbSound = Txt(220);
         tbSound.TextChanged += (_, _) => UpdateBell();
         btnBrowseSound = new Button { Content = Loc.Get("gui.sound.browse"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnBrowseSound.Click += (_, _) => OnBrowseSound();
@@ -279,7 +279,7 @@ public partial class MainWindow
         var t = new TextBlock
         {
             Text = Loc.Get(key), TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("MutedBrush"),
-            Margin = new Thickness(0, 10, 0, 0), MaxWidth = 600, HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 10, 0, 0), MaxWidth = 480, HorizontalAlignment = HorizontalAlignment.Left,
         };
         Grid.SetRow(t, _g.RowDefinitions.Count - 1);
         Grid.SetColumnSpan(t, 2);

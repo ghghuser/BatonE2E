@@ -332,7 +332,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="bd" Background="{DynamicResource BtnBrush}" CornerRadius="6,6,0,0" Padding="24,8" MinWidth="120">
+            <Border x:Name="bd" Background="{DynamicResource BtnBrush}" CornerRadius="6,6,0,0" Padding="6,8" MinWidth="80">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
