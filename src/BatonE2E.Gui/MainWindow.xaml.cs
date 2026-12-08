@@ -251,8 +251,6 @@ public partial class MainWindow : Window
         svStatus.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
         svRelay.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
         svMirror.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;
-        // プロファイルは「本家」と「鏡」の設定のまとまり（言語やトレイなどシステムの設定は含まない）
-        profileBar.Visibility = i is 1 or 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private double LogRatio()
@@ -376,6 +374,7 @@ public partial class MainWindow : Window
     private void UpdateSourceCard()
     {
         var mirror = _engine?.Options.IsMirror ?? rbModeMirror.IsChecked == true;
+        tbMode.Text = Loc.Get(mirror ? "gui.mode.mirror" : "gui.mode.relay");
         var urlRow = Grid.GetRow(_vViewUrl);
         foreach (UIElement ch in gSource.Children)
             if (Grid.GetRow(ch) != urlRow) ch.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;

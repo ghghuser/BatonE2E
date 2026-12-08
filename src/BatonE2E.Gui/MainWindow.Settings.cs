@@ -167,7 +167,10 @@ public partial class MainWindow
         rbModeMirror = Segment(Loc.Get("gui.mode.mirror"), "mode");
         rbModeRelay.Checked += (_, _) => ApplyModeEnabled();
         rbModeMirror.Checked += (_, _) => ApplyModeEnabled();
-        Row("gui.set.mode", Segmented(rbModeRelay, rbModeMirror), "gui.tip.mode", "Mode");
+        // 動作モードの切替は、右の欄の上の帯に置く（どのタブでも切り替えられる）
+        var modeSwitch = Segmented(rbModeRelay, rbModeMirror);
+        modeSwitch.ToolTip = Loc.Get("gui.tip.mode");
+        hostMode.Child = modeSwitch;
         tbUpstream = Txt(340);
         Row("gui.set.upstream", tbUpstream, "gui.tip.upstream", "UpstreamUrl");
         tbMirrorNo = Txt(60);
@@ -298,7 +301,7 @@ public partial class MainWindow
         _g.Children.Add(t);
     }
 
-    /// <summary>プロファイルの欄。中継・鏡タブの上の共通の帯に、見出し（青文字）と同じ1行で、名前の入力欄（▼で一覧）・ボタン・ⓘを置く。</summary>
+    /// <summary>プロファイルの欄。右の欄の上の帯に、見出し（青文字）と同じ1行で、名前の入力欄（▼で一覧）・ボタン・ⓘを置く。</summary>
     private void ProfileHeader()
     {
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -314,7 +317,7 @@ public partial class MainWindow
         tbDirty.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
 
         // プロファイルが無い（なし）ときは、入力欄が空で薄く「（なし）」と出す。入力し始めると消える
-        tbProfileName = new TextBox { Width = 200, Text = _curProfile };
+        tbProfileName = new TextBox { Width = 150, Text = _curProfile };
         var hint = new TextBlock
         {
             Text = Loc.Get("gui.profile.none"), IsHitTestVisible = false, Opacity = 0.55, Margin = new Thickness(7, 0, 0, 0),
@@ -324,7 +327,7 @@ public partial class MainWindow
         void SyncHint() => hint.Visibility = tbProfileName.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         tbProfileName.TextChanged += (_, _) => { SyncHint(); UpdateDirty(); };
         SyncHint();
-        var host = new Grid { Width = 200 };
+        var host = new Grid { Width = 150 };
         host.Children.Add(tbProfileName);
         host.Children.Add(hint);
         var drop = new Button { Content = "▼", Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(2, 0, 0, 0), FontSize = 10 };
@@ -625,6 +628,10 @@ public partial class MainWindow
         // ミラーでは視聴ページのパス・題名は自動で決まるので、これらも使わない
         foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate })
             c.IsEnabled = !mirror;
+        // 選んでいる動作モードのタブは、枠を付けて目立たせる
+        rbRelay.ClearValue(Control.BorderBrushProperty);
+        rbMirror.ClearValue(Control.BorderBrushProperty);
+        (mirror ? rbMirror : rbRelay).SetResourceReference(Control.BorderBrushProperty, "AccentHoverBrush");
         UpdateSourceCard();
     }
 

@@ -27,12 +27,17 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                <Border HorizontalAlignment="Left" Padding="12,4" CornerRadius="14" Background="{DynamicResource BtnBrush}">
-                  <StackPanel Orientation="Horizontal">
-                    <Ellipse x:Name="pillDot" Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="tbState" FontSize="15" FontWeight="SemiBold"/>
-                  </StackPanel>
-                </Border>
+                <WrapPanel>
+                  <Border Padding="12,4" CornerRadius="14" Margin="0,0,6,0" BorderThickness="1" BorderBrush="{DynamicResource AccentHoverBrush}">
+                    <TextBlock x:Name="tbMode" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                  </Border>
+                  <Border Padding="12,4" CornerRadius="14" Background="{DynamicResource BtnBrush}">
+                    <StackPanel Orientation="Horizontal">
+                      <Ellipse x:Name="pillDot" Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="tbState" FontSize="15" FontWeight="SemiBold"/>
+                    </StackPanel>
+                  </Border>
+                </WrapPanel>
                 <TextBlock x:Name="tbSource" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                 <TextBlock x:Name="tbPending" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="tbSecWarn" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
@@ -85,25 +90,29 @@
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0">
-          <DockPanel DockPanel.Dock="Top">
-            <!-- ⚙: 詳細設定・ヘルプ・バージョン情報のウィンドウを開く -->
-            <Button x:Name="btnGear" DockPanel.Dock="Right" Content="⚙" FontFamily="Segoe UI Symbol" FontSize="17" Padding="12,2" Margin="6,0,0,3"/>
-            <UniformGrid Columns="3">
-              <RadioButton x:Name="rbStatus" Style="{StaticResource TabButton}" GroupName="nav" IsChecked="True"/>
-              <RadioButton x:Name="rbRelay" Style="{StaticResource TabButton}" GroupName="nav"/>
-              <RadioButton x:Name="rbMirror" Style="{StaticResource TabButton}" GroupName="nav"/>
-            </UniformGrid>
-          </DockPanel>
+          <!-- 上の帯: プロファイル（左）と、動作モードの切替・⚙（右）。どのタブでも使うのでタブの上に置く -->
+          <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}" CornerRadius="4" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,0,0,3" Margin="0,0,0,8" Padding="8,6">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+                <Border x:Name="hostMode" VerticalAlignment="Center"/>
+                <!-- ⚙: 詳細設定・ヘルプ・バージョン情報のウィンドウを開く -->
+                <Button x:Name="btnGear" Content="⚙" FontFamily="Segoe UI Symbol" FontSize="17" Padding="9,0" Margin="8,0,0,0"/>
+              </StackPanel>
+              <Border x:Name="profileBar"/>
+            </DockPanel>
+          </Border>
+          <UniformGrid DockPanel.Dock="Top" Columns="3">
+            <RadioButton x:Name="rbStatus" Style="{StaticResource TabButton}" GroupName="nav" IsChecked="True"/>
+            <RadioButton x:Name="rbRelay" Style="{StaticResource TabButton}" GroupName="nav"/>
+            <RadioButton x:Name="rbMirror" Style="{StaticResource TabButton}" GroupName="nav"/>
+          </UniformGrid>
           <Border Background="{DynamicResource PanelBrush}" CornerRadius="0,6,6,6" Padding="10">
             <Grid x:Name="pSettings">
               <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
-              <!-- プロファイル帯。下のスクロールする部分と見分けられるように、背景と太い色線を付ける -->
-              <Border x:Name="profileBar" Grid.Row="0" Background="{DynamicResource CardBrush}" CornerRadius="4,4,0,0" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,0,0,3" Margin="0,0,0,6" Padding="8,6" Visibility="Collapsed"/>
-              <Grid Grid.Row="1">
+              <Grid Grid.Row="0">
                 <!-- ステータス: 配信ソフトへ設定する値と、視聴者へ知らせる値 -->
                 <ScrollViewer x:Name="svStatus" VerticalScrollBarVisibility="Auto">
                   <StackPanel Grid.IsSharedSizeScope="True">
@@ -144,7 +153,7 @@
                   <Grid x:Name="gMirror" Margin="4,2,10,8"/>
                 </ScrollViewer>
               </Grid>
-              <StackPanel Grid.Row="2">
+              <StackPanel Grid.Row="1">
                 <TextBlock x:Name="tbPending2" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}"/>
                 <TextBlock x:Name="tbSetMsg" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>

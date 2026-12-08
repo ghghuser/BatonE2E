@@ -331,6 +331,7 @@
 
     <!-- 中身とつながるタブ -->
     <Style x:Key="TabButton" TargetType="RadioButton">
+      <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Setter Property="Margin" Value="0,0,3,0"/>
@@ -338,7 +339,8 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="bd" Background="{DynamicResource BtnBrush}" CornerRadius="6,6,0,0" Padding="6,8" MinWidth="80">
+            <Border x:Name="bd" Background="{DynamicResource BtnBrush}" CornerRadius="6,6,0,0" Padding="4,6" MinWidth="80"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2,2,2,0">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
