@@ -2,6 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Resources>
+    <!-- 書体は左から順に探し、無い（またはその文字を持たない）ときは次へ。UiFont=画面全体、LogFont=ログ欄（等幅） -->
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI Variable, BIZ UDPGothic, Yu Gothic UI</FontFamily>
+    <FontFamily x:Key="LogFont">Cascadia Mono, BIZ UDGothic, MS Gothic</FontFamily>
     <SolidColorBrush x:Key="BgBrush" Color="#1E1F22"/>
     <SolidColorBrush x:Key="PanelBrush" Color="#2B2D31"/>
     <SolidColorBrush x:Key="InputBrush" Color="#17181A"/>
@@ -179,6 +182,7 @@
     </Style>
 
     <Style TargetType="ToolTip">
+      <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>

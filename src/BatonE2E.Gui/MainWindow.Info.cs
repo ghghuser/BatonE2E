@@ -87,7 +87,7 @@ public partial class MainWindow
         var box = new TextBox
         {
             Text = ReadLicense(), IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 260,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new FontFamily("Consolas, MS Gothic"), FontSize = 12,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 12,
             Margin = new Thickness(0, 6, 0, 0), MaxWidth = 600, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed,
         };
         var toggle = new Button { Content = Loc.Get("gui.lic.show"), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };

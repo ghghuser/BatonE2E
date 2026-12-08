@@ -15,7 +15,7 @@ public static class ConfirmDialog
         var win = new Window
         {
             Title = title, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-            Background = res, MaxWidth = 560, MinWidth = 340, FontFamily = owner?.FontFamily ?? new FontFamily("Yu Gothic UI, Segoe UI"), FontSize = 13,
+            Background = res, MaxWidth = 560, MinWidth = 340, FontFamily = (FontFamily)Application.Current.FindResource("UiFont"), FontSize = 13,
         };
         if (owner != null && owner.IsVisible) { win.Owner = owner; win.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         else

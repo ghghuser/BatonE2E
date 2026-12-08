@@ -121,7 +121,6 @@ public partial class MainWindow
         tbDeny.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         tbDeny.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         tbDeny.VerticalContentAlignment = VerticalAlignment.Top;
-        tbDeny.FontFamily = new FontFamily("Consolas, MS Gothic");
         Row("gui.set.deny", tbDeny, "gui.tip.deny", "DenyRules");
 
         // このPCが「元」のとき、視聴ページが使うミラー
@@ -133,7 +132,6 @@ public partial class MainWindow
         tbMirrorList.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         tbMirrorList.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         tbMirrorList.VerticalContentAlignment = VerticalAlignment.Top;
-        tbMirrorList.FontFamily = new FontFamily("Consolas, MS Gothic");
         tbMirrorList.TextChanged += (_, _) => UpdateMirrorListWarn();
         tbMirrorListWarn = new TextBlock { TextWrapping = TextWrapping.Wrap, Width = 340, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         tbMirrorListWarn.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
