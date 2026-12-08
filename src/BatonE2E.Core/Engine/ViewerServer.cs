@@ -56,6 +56,20 @@ internal sealed class ViewerServer : IAsyncDisposable
         return me;
     }
 
+    /// <summary>手動の切断。しばらくは同じ接続元を断る。</summary>
+    public void Disconnect(string ip, int blockSeconds)
+    {
+        _ac.Block(ip, blockSeconds);
+        _hub.KickRemote(ip, "kick");
+    }
+
+    /// <summary>手動の接続拒否。</summary>
+    public void Deny(string ip)
+    {
+        _ac.Deny(ip);
+        _hub.KickRemote(ip, "deny");
+    }
+
     /// <summary>全リクエストの入口: 拒否リスト → 連打制限。接続元IPは ctx.Items["clientIp"] に入れる。</summary>
     private async Task AccessMiddlewareAsync(HttpContext ctx, Func<Task> next)
     {
@@ -161,7 +175,7 @@ internal sealed class ViewerServer : IAsyncDisposable
         }
         using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
         AppLog.Info(Loc.Get("log.viewer.connect", remote, _hub.ViewerCount));
-        var connId = _hub.Stats.Connections.Open(remote);
+        var connId = _hub.Stats.Connections.Open(remote, ctx.Request.Headers.UserAgent.ToString());
         _hub.Stats.RaiseViewerJoined(remote, v.CountAtJoin);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
         var recv = Task.Run(() => DrainIncomingAsync(ws, cts), ctx.RequestAborted);

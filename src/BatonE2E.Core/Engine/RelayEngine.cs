@@ -20,6 +20,20 @@ public sealed class RelayEngine : IAsyncDisposable
     public StreamHub? Hub { get; private set; }
     public EngineOptions Options => _o;
 
+    /// <summary>画面の操作で、視聴者を切断する（一定時間は再接続させない）。</summary>
+    public void DisconnectViewer(string ip, int blockSeconds)
+    {
+        _viewer?.Disconnect(ip, blockSeconds);
+        AppLog.Info(Loc.Get("log.viewer.kicked", ip, blockSeconds));
+    }
+
+    /// <summary>画面の操作で、この接続元を中継を止めるまで断る。</summary>
+    public void DenyViewer(string ip)
+    {
+        _viewer?.Deny(ip);
+        AppLog.Info(Loc.Get("log.viewer.denied", ip));
+    }
+
     /// <summary>source受け口のTLS証明書の指紋（TLS無効なら null）。</summary>
     public string? SourceCertFingerprint { get; private set; }
     public string? SourceCertFingerprintColon { get; private set; }

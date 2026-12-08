@@ -8,6 +8,12 @@ internal static class ConnectionTests
     public static async Task RunAsync()
     {
         var c = new ConnectionTracker { Resolver = ip => Task.FromResult(ip == "10.0.0.2" ? "pc2.example" : "") };
+        var ac = new AccessControl(new AccessOptions { RateMaxRequests = 0 });
+        ac.Block("9.9.9.9", 60);
+        ac.Deny("8.8.8.8");
+        T.Check("手動: 切断した接続元はしばらく断る", ac.Check("9.9.9.9", "ua", "h").Decision == AccessDecision.RateLimited);
+        T.Check("手動: 接続拒否した接続元は断る", ac.Check("8.8.8.8", "ua", "h").Decision == AccessDecision.Denied);
+        T.Check("手動: 他の接続元は通る", ac.Check("7.7.7.7", "ua", "h").Decision == AccessDecision.Allow);
         var a = c.Open("10.0.0.1");
         var b = c.Open("10.0.0.2");
         T.Check("接続一覧: 接続すると接続中に載る", c.Active == 2 && c.Snapshot().Count == 2 && c.Snapshot().All(x => x.Connected));

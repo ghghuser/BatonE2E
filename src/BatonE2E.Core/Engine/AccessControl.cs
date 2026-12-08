@@ -65,6 +65,21 @@ public sealed class AccessControl
     private readonly List<Regex> _ua = new();
     private readonly List<Regex> _host = new();
     private long _lastClean;
+    // 画面の操作（切断・接続拒否）で、動作中に足すもの
+    private readonly Dictionary<string, long> _blocked = new();
+    private readonly HashSet<string> _denied = new();
+
+    /// <summary>この接続元を、指定の秒数だけ断る（手動の切断。視聴ページがすぐ再接続するのを防ぐ）。</summary>
+    public void Block(string ip, int seconds)
+    {
+        lock (_lock) _blocked[ip] = _nowMs() + seconds * 1000L;
+    }
+
+    /// <summary>この接続元を、中継を止めるまで断る。</summary>
+    public void Deny(string ip)
+    {
+        lock (_lock) _denied.Add(ip);
+    }
 
     /// <summary>連打で拒否を始めたとき（接続中の視聴者の切断に使う）。</summary>
     public event Action<string>? Banned;
@@ -188,7 +203,17 @@ public sealed class AccessControl
     public AccessResult Check(string ip, string? userAgent, string? host)
     {
         var now = _nowMs();
-        if (IsDenied(ip, userAgent, host))
+        bool manual;
+        lock (_lock)
+        {
+            manual = _denied.Contains(ip);
+            if (!manual && _blocked.TryGetValue(ip, out var until))
+            {
+                if (until > now) return new AccessResult(AccessDecision.RateLimited, (int)Math.Ceiling((until - now) / 1000.0), false, false);
+                _blocked.Remove(ip);
+            }
+        }
+        if (manual || IsDenied(ip, userAgent, host))
         {
             lock (_lock)
             {

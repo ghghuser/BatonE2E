@@ -6,7 +6,7 @@ namespace BatonE2E.Core.Engine;
 public enum RejectKind { Denied, RateLimited, ConnLimit, Full }
 
 /// <summary>接続一覧の1行（読み取り用の複製）。</summary>
-public sealed record ConnectionInfo(long Id, string Ip, string Host, DateTime Start, DateTime? End)
+public sealed record ConnectionInfo(long Id, string Ip, string Host, DateTime Start, DateTime? End, string Agent)
 {
     public bool Connected => End == null;
 }
@@ -24,6 +24,7 @@ public sealed class ConnectionTracker
         public string Host = "";
         public DateTime Start;
         public DateTime? End;
+        public string Agent = "";
     }
 
     private readonly object _lock = new();
@@ -57,7 +58,7 @@ public sealed class ConnectionTracker
     }
 
     /// <summary>接続を記録して番号を返す。ホスト名は裏で調べて、分かり次第つける。</summary>
-    public long Open(string ip)
+    public long Open(string ip, string agent = "")
     {
         long id;
         string? known;
@@ -65,7 +66,9 @@ public sealed class ConnectionTracker
         {
             id = ++_nextId;
             _hosts.TryGetValue(ip, out known);
-            _recs.Add(new Rec { Id = id, Ip = ip, Host = known ?? "", Start = DateTime.Now });
+            // UserAgentは相手が自由に書ける文字列なので、制御文字を除き長さを切って持つ
+            var clean = new string(agent.Where(c => !char.IsControl(c)).Take(300).ToArray());
+            _recs.Add(new Rec { Id = id, Ip = ip, Host = known ?? "", Start = DateTime.Now, Agent = clean });
             Trim();
         }
         Interlocked.Increment(ref _ver);
@@ -90,7 +93,7 @@ public sealed class ConnectionTracker
         {
             var live = _recs.Where(r => r.End == null).OrderByDescending(r => r.Start);
             var gone = _recs.Where(r => r.End != null).OrderByDescending(r => r.End);
-            return live.Concat(gone).Take(max).Select(r => new ConnectionInfo(r.Id, r.Ip, r.Host, r.Start, r.End)).ToList();
+            return live.Concat(gone).Take(max).Select(r => new ConnectionInfo(r.Id, r.Ip, r.Host, r.Start, r.End, r.Agent)).ToList();
         }
     }
 

@@ -521,8 +521,9 @@ public partial class MainWindow : Window
         }
         foreach (var r in rows)
         {
-            var g = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+            var g = new Grid { Margin = new Thickness(0, 1, 0, 1), Background = Brushes.Transparent, ContextMenu = ConnMenu(r) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnIp" });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnTime" });
             var time = r.Connected
@@ -532,6 +533,7 @@ public partial class MainWindow : Window
             {
                 new TextBlock { Text = r.Ip, Margin = new Thickness(0, 0, 14, 0) },
                 new TextBlock { Text = r.Host.Length > 0 ? r.Host : "-", TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Host.Length > 0 ? r.Host : null, Margin = new Thickness(0, 0, 14, 0) },
+                new TextBlock { Text = r.Agent.Length > 0 ? r.Agent : "-", TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Agent.Length > 0 ? r.Agent : null, Margin = new Thickness(0, 0, 14, 0) },
                 new TextBlock { Text = time },
             };
             for (var i = 0; i < cells.Length; i++)
@@ -542,6 +544,38 @@ public partial class MainWindow : Window
             }
             spConn.Children.Add(g);
         }
+    }
+
+    private const int KickBlockSeconds = 60;
+
+    /// <summary>接続一覧の右クリックの操作。</summary>
+    private ContextMenu ConnMenu(ConnectionInfo r)
+    {
+        var menu = new ContextMenu();
+        MenuItem Item(string key, Action act)
+        {
+            var m = new MenuItem { Header = Loc.Get(key) };
+            m.Click += (_, _) => act();
+            menu.Items.Add(m);
+            return m;
+        }
+        Item("gui.conn.kick", () => _engine?.DisconnectViewer(r.Ip, KickBlockSeconds)).IsEnabled = r.Connected;
+        Item("gui.conn.deny", () => DenyFromList(r.Ip));
+        Item("gui.conn.copyip", () => CopyText(r.Ip));
+        return menu;
+    }
+
+    private void DenyFromList(string ip)
+    {
+        if (!ConfirmDialog.Ask(this, Loc.Get("gui.conn.deny.confirm", ip), AppInfo.Title, true)) return;
+        _engine?.DenyViewer(ip);
+        // 次回も断れるように、拒否リストにも足す（残すには［保存］）。動作中の控えにも足し、「開始し直すと反映」を出さない
+        var rule = "ip:" + ip;
+        static string Add(string list, string line) => list.Length == 0 || list.EndsWith('\n') ? list + line : list + "\n" + line;
+        var now = tbDeny.Text.Replace("\r", "");
+        if (now.Split('\n').Contains(rule)) return;
+        if (_running != null) _running.DenyRules = Add(_running.DenyRules, rule);
+        tbDeny.Text = Add(now, rule).Replace("\n", "\r\n");
     }
 
     // ---------- ログ ----------
