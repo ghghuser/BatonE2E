@@ -471,7 +471,7 @@ public partial class MainWindow : Window
         }
         var st = eng.Stats;
         var up = DateTime.Now - _startedAt;
-        SetTile(Tile.Viewers, (eng.Hub?.ViewerCount ?? 0).ToString(), Loc.Get("gui.tile.viewers.sub", st.PeakViewers, st.TotalViewers));
+        SetTile(Tile.Viewers, $"{eng.Hub?.ViewerCount ?? 0} / {eng.Options.MaxViewers}", Loc.Get("gui.tile.viewers.sub", st.PeakViewers, st.TotalViewers));
         SetTile(Tile.Uptime, up.TotalHours >= 24 ? $"{(int)up.TotalDays}d {up.Hours:00}:{up.Minutes:00}:{up.Seconds:00}" : $"{(int)up.TotalHours:00}:{up.Minutes:00}:{up.Seconds:00}");
         SetTile(Tile.In, Bytes(st.BytesIn), Loc.Get("gui.tile.in.sub", st.Frames));
         SetTile(Tile.Out, Bytes(st.BytesOut));

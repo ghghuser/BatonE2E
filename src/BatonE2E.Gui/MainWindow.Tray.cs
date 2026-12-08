@@ -96,7 +96,7 @@ public partial class MainWindow
         }
         if (_miStartStop != null) _miStartStop.Text = Loc.Get(_engine == null ? "gui.btn.start" : "gui.btn.stop");
         var text = AppInfo.Name + " - " + Loc.Get(st switch { TrayState.Live => "gui.state.live", TrayState.Waiting => "gui.state.running", _ => "gui.state.stopped" });
-        if (st != TrayState.Stopped) text += "\n" + Loc.Get("gui.stat.viewers", _engine?.Hub?.ViewerCount ?? 0);
+        if (st != TrayState.Stopped) text += "\n" + Loc.Get("gui.stat.viewers", _engine?.Hub?.ViewerCount ?? 0, _engine?.Options.MaxViewers ?? 0);
         _tray.Text = text.Length > 63 ? text[..63] : text;
     }
 
