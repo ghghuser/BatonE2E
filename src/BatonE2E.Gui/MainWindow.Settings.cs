@@ -56,6 +56,9 @@ public partial class MainWindow
     /// <summary>項目名 → その項目があるタブ（問題が起きたとき、そのタブへ切り替える）。</summary>
     private readonly Dictionary<string, List<int>> _fieldTabs = new();
 
+    /// <summary>注意の文言キー → 項目の下の黄色い表示。</summary>
+    private readonly Dictionary<string, TextBlock> _warns = new();
+
     // ---------- 組み立て ----------
 
     private void UseForm(Grid g, int tab) { _g = g; _curTab = tab; }
@@ -76,6 +79,7 @@ public partial class MainWindow
         Group("gui.grp.net");
         tbSrcBind = Txt(200);
         Row("gui.set.srcbind", tbSrcBind, "gui.tip.srcbind", "SourceBind", EngineOptions.MinExternalSourcePasswordLength);
+        Warn("gui.sec.extbind");
         tbSrcPort = Txt(100);
         Row("gui.set.srcport", tbSrcPort, "gui.tip.srcport", "SourcePort");
         tbMount = Txt(280);
@@ -84,12 +88,15 @@ public partial class MainWindow
         btnGenSrc = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenSrc.Click += (_, _) => tbSrcPass.Text = PassphraseGenerator.Generate(4, 4);
         Row("gui.set.srcpass", HPanel(tbSrcPass, btnGenSrc), "gui.tip.srcpass", "SourcePassword");
+        Warn("gui.sec.weaksrc");
         rbTlsAuto = Choice(Loc.Get("gui.tls.auto"), "tls");
         rbTlsOn = Choice(Loc.Get("gui.tls.on"), "tls");
         rbTlsOff = Choice(Loc.Get("gui.tls.off"), "tls");
         Row("gui.set.tls", HPanel(rbTlsAuto, rbTlsOn, rbTlsOff), "gui.tip.tls", "SourceTls");
+        Warn("gui.sec.tlsoff");
         chkAnyUser = Check(Loc.Get("gui.set.anyuser"));
         Row("", chkAnyUser, "gui.tip.anyuser");
+        Warn("gui.sec.anyuser");
         rbConflictNew = Segment(Loc.Get("gui.conflict.new"), "conflict");
         rbConflictKeep = Segment(Loc.Get("gui.conflict.keep"), "conflict");
         Row("gui.set.conflict", Segmented(rbConflictNew, rbConflictKeep), "gui.tip.conflict", "KeepFirstSource");
@@ -107,15 +114,19 @@ public partial class MainWindow
         btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
         Row("gui.set.viewpass", HPanel(tbViewPass, btnGenView), "gui.tip.viewpass", "ViewPassword", AppSettings.MinViewPasswordLength, AppSettings.RecommendedViewPasswordLength);
+        Warn("gui.sec.weakview");
 
         Group("gui.grp.access");
         tbConnLimit = Txt(100);
         Row("gui.set.connlimit", tbConnLimit, "gui.tip.connlimit", "MaxConnPerClient");
+        Warn("gui.sec.noconnlimit");
         tbRateWin = Txt(60); tbRateMax = Txt(60); tbRateBan = Txt(60);
         var ratePanel = HPanel(tbRateWin, Small(Loc.Get("gui.rate.p1")), tbRateMax, Small(Loc.Get("gui.rate.p2")), tbRateBan, Small(Loc.Get("gui.rate.p3")));
         Row("gui.set.rate", ratePanel, "gui.tip.rate", "RateWindowSec,RateMaxRequests,RateBanSec");
+        Warn("gui.sec.norate");
         chkProxy = Check(Loc.Get("gui.set.proxy"));
         Row("", chkProxy, "gui.tip.proxy");
+        Warn("gui.sec.noproxy");
         tbDeny = Txt(340);
         tbDeny.AcceptsReturn = true;
         tbDeny.TextWrapping = TextWrapping.NoWrap;
@@ -147,6 +158,7 @@ public partial class MainWindow
         rbPolicyListed = Segment(Loc.Get("gui.policy.listed"), "mpolicy");
         rbPolicyAny = Segment(Loc.Get("gui.policy.any"), "mpolicy");
         Row("gui.set.mirrorpolicy", Segmented(rbPolicyListed, rbPolicyAny), "gui.tip.mirrorpolicy");
+        Warn("gui.sec.anymirror");
 
         // ===== 鏡タブ（別のBatonE2Eから受けて中継する設定） =====
         UseForm(gMirror, 2);
@@ -417,6 +429,28 @@ public partial class MainWindow
         else if (o is Panel p) foreach (var c in p.Children.OfType<DependencyObject>()) Collect(c, into);
     }
 
+    /// <summary>セキュリティを下げる値にしたときだけ、直前の項目の下に黄色で出す注意。</summary>
+    private void Warn(string key)
+    {
+        _g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var t = new TextBlock
+        {
+            Text = "⚠ " + Loc.Get(key), TextWrapping = TextWrapping.Wrap, MaxWidth = 340,
+            HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed,
+        };
+        t.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
+        Grid.SetRow(t, _g.RowDefinitions.Count - 1);
+        Grid.SetColumn(t, 1);
+        _g.Children.Add(t);
+        _warns[key] = t;
+    }
+
+    private void UpdateWarns(AppSettings s)
+    {
+        var active = s.SecurityWarnings();
+        foreach (var (key, t) in _warns) t.Visibility = active.Contains(key) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private UIElement Info(string tipKey, object[] args)
     {
         var tb = new TextBlock
@@ -597,7 +631,8 @@ public partial class MainWindow
     private void UpdateDirty()
     {
         if (_loading || tbDirty == null || tbProfileLabel == null || _set == null) return;
-        var ns = ReadUi(out _);
+        var ns = ReadUi(out var issue);
+        if (issue == null) UpdateWarns(ns);   // 数値を入力している途中は、前の表示のまま
         ApplyGlobals(ns);
         var dirty = ns.ProfileJson() != _set.ProfileJson() || BoxName() != _curProfile;   // 入力欄に新しい名前を書いた状態も「未保存」
         tbDirty.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;

@@ -86,7 +86,7 @@ public partial class MainWindow
     private StackPanel BuildHelpTab()
     {
         var p = new StackPanel { Margin = new Thickness(8, 2, 14, 8) };
-        for (var i = 1; i <= 7; i++)
+        for (var i = 1; i <= 8; i++)
         {
             p.Children.Add(new TextBlock { Text = Loc.Get($"gui.help.{i}.h"), FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, i == 1 ? 0 : 14, 0, 0) });
             p.Children.Add(InfoText(Loc.Get($"gui.help.{i}.b"), top: 4));
