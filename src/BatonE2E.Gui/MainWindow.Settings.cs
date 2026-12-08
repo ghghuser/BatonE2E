@@ -662,7 +662,7 @@ public partial class MainWindow
         var langChanged = ns.Language != _set.Language && Loc.Resolve(ns.Language) != Loc.Language;
         _set.CopyGlobalsFrom(ns);
         if (themeChanged) AppTheme.Apply(_set.Theme);
-        AppLog.FilePath = _set.LogToFile ? Path.Combine(AppContext.BaseDirectory, "BatonE2E.log") : null;
+        AppLog.Folder = _set.LogToFile ? Path.Combine(AppContext.BaseDirectory, "logs") : null;
         if (!WriteConfig(ns)) return;
         if (_fields.TryGetValue("NotifySound", out var marks))
             foreach (var c in marks) c.BorderBrush = (Brush)FindResource("LineBrush");
@@ -808,7 +808,7 @@ public partial class MainWindow
         LoadUi(ns);
         UpdateSecBanner();
         UpdateSourceCard();
-        AppLog.FilePath = ns.LogToFile ? Path.Combine(AppContext.BaseDirectory, "BatonE2E.log") : null;
+        AppLog.Folder = ns.LogToFile ? Path.Combine(AppContext.BaseDirectory, "logs") : null;
         AppLog.Info(Loc.Get("gui.set.saved.log"));
         var msg = Loc.Get(_engine != null ? "gui.set.saved.running" : "gui.set.saved", DateTime.Now.ToString("HH:mm:ss"));
         if (langChanged) msg += "\n" + Loc.Get("gui.set.restart");

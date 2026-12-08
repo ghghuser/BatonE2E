@@ -36,7 +36,7 @@ public partial class App : Application
             }
         }
         AppLog.ToConsole = false;
-        AppLog.FilePath = settings.LogToFile ? Path.Combine(AppContext.BaseDirectory, "BatonE2E.log") : null;
+        AppLog.Folder = settings.LogToFile ? Path.Combine(AppContext.BaseDirectory, "logs") : null;
 
         var main = new MainWindow(settings, corrupted);
         MainWindow = main;
