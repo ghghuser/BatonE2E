@@ -84,7 +84,7 @@
       <!-- 右の欄: 上半分＝タブ、下半分＝ログ。間の仕切りで高さを変えられる -->
       <Grid x:Name="pSide" Grid.Column="1" Margin="10,0,0,0">
         <Grid.RowDefinitions>
-          <RowDefinition x:Name="rowTabs" Height="*" MinHeight="170"/>
+          <RowDefinition x:Name="rowTabs" Height="3*" MinHeight="170"/>
           <RowDefinition Height="10"/>
           <RowDefinition x:Name="rowLog" Height="*" MinHeight="110"/>
         </Grid.RowDefinitions>

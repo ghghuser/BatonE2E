@@ -367,7 +367,6 @@ public partial class MainWindow
         row.Children.Add(btnSave);
         row.Children.Add(btnProfileDelete);
         row.Children.Add(btnReload);
-        row.Children.Add(Info("gui.tip.profile", Array.Empty<object>()));
         _fields["Profile"] = new List<Control> { tbProfileName };
         profileBar.Child = row;
         RefreshProfiles();
