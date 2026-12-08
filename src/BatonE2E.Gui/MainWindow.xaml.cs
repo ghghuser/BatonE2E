@@ -384,7 +384,8 @@ public partial class MainWindow : Window
     private string UpstreamText(EngineStats st, EngineOptions o) => st.Upstream switch
     {
         UpstreamStatus.Connected => Loc.Get("gui.up.connected", o.UpstreamUrl),
-        UpstreamStatus.Waiting => Loc.Get("gui.up.waiting", st.UpstreamError),
+        UpstreamStatus.Waiting => Loc.Get("gui.up.waiting", st.UpstreamError, st.UpstreamRetry),
+        UpstreamStatus.Connecting when st.UpstreamRetry > 0 => Loc.Get("gui.up.retrying", o.UpstreamUrl, st.UpstreamRetry),
         UpstreamStatus.Connecting => Loc.Get("gui.up.connecting", o.UpstreamUrl),
         _ => "",
     };
@@ -399,6 +400,7 @@ public partial class MainWindow : Window
             UpdateDot(null);
             UpdateTiles(null);
             tbSource.Text = "";
+            tbProblem.Text = "";
             tbConnSummary.Text = "";
             spConn.Children.Clear();
             _connShown = null;
@@ -408,7 +410,13 @@ public partial class MainWindow : Window
         UpdateConnections(eng);
         var live = st.SourceActive;
         var mirror = eng.Options.IsMirror;
-        tbState.Text = Loc.Get(mirror ? (live ? "gui.state.mirror.live" : "gui.state.mirror.running") : (live ? "gui.state.live" : "gui.state.running"));
+        // 鏡は「上流へ接続中」「接続したが配信待ち」「受信中」を分けて、どこで止まっているか分かるようにする
+        var key = !mirror ? (live ? "gui.state.live" : "gui.state.running")
+            : live ? "gui.state.mirror.live"
+            : st.Upstream == UpstreamStatus.Connected ? "gui.state.mirror.running" : "gui.state.mirror.connecting";
+        tbState.Text = Loc.Get(key);
+        var problem = mirror ? null : st.LastProblem;
+        tbProblem.Text = problem == null ? "" : Loc.Get("gui.problem", problem.At.ToString("HH:mm:ss"), problem.Text);
         tbState.Foreground = live ? _okBrush : _textBrush;
         UpdateDot(eng);
         UpdateTiles(eng);

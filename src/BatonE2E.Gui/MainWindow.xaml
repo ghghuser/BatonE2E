@@ -39,6 +39,7 @@
                   </Border>
                 </WrapPanel>
                 <TextBlock x:Name="tbSource" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="tbProblem" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="tbPending" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="tbSecWarn" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="tbError" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>

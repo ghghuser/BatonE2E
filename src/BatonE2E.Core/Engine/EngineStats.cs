@@ -1,6 +1,11 @@
+using BatonE2E.Core.Logging;
+
 namespace BatonE2E.Core.Engine;
 
 public enum UpstreamStatus { None, Connecting, Connected, Waiting }
+
+/// <summary>画面に出す「直前の失敗」。</summary>
+public sealed record EngineProblem(DateTime At, string Text);
 
 /// <summary>画面・コンソール表示用の統計。暗号化が正しく行われているかの自己検査結果も含む。</summary>
 public sealed class EngineStats
@@ -40,6 +45,16 @@ public sealed class EngineStats
     public volatile UpstreamStatus Upstream;
     /// <summary>上流に接続できない・切れた理由（接続中は空）。</summary>
     public volatile string UpstreamError = "";
+    /// <summary>上流への再接続を何回試しているか（接続できたら0に戻る）。</summary>
+    public volatile int UpstreamRetry;
+    /// <summary>送信元の直前の失敗（認証失敗など）。次の接続が成功したら消える。</summary>
+    public volatile EngineProblem? LastProblem;
+    internal void Fail(string text)
+    {
+        AppLog.Warn(text);
+        LastProblem = new EngineProblem(DateTime.Now, text);
+    }
+
     internal void TouchFrame() => Interlocked.Exchange(ref _lastFrameTicks, DateTime.UtcNow.Ticks);
     public volatile string SourceMime = "";
 

@@ -148,6 +148,7 @@ internal static class IntegrationTests
         var bad = Convert.ToBase64String(Encoding.UTF8.GetBytes("source:wrong"));
         var a1 = await SendAsync(o.SourcePort, $"PUT /m HTTP/1.1\r\nAuthorization: Basic {bad}\r\n\r\n", Array.Empty<byte>());
         T.Check("結合: 誤パスワードは401", a1.StartsWith("HTTP/1.0 401"));
+        T.Check("結合: 直前の失敗が記録される", eng.Stats.LastProblem != null);
         var a2 = await SendAsync(o.SourcePort, "SOURCE wrong /m ICE/1.0\r\n\r\n", Array.Empty<byte>());
         T.Check("結合: ICE/1.0の誤パスワードは401", a2.StartsWith("HTTP/1.0 401"));
         var a3 = await SendAsync(o.SourcePort, "HELLO WORLD\r\n\r\n", Array.Empty<byte>());

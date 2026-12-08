@@ -138,7 +138,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
             if (req.Invalid || (req.Method != "PUT" && req.Method != "SOURCE" && req.Method != "GET"))
             {
                 // パスワードを含みうる行全体は出さず、方式と末尾の語だけを記録する
-                AppLog.Warn(Loc.Get("log.source.badrequest", Sanitize(req.Method), Sanitize(req.LastToken)));
+                _st.Fail(Loc.Get("log.source.badrequest", Sanitize(req.Method), Sanitize(req.LastToken)));
                 await WriteAsync(stream, "HTTP/1.0 400 Bad Request\r\n\r\n", ct);
                 return;
             }
@@ -162,7 +162,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
             if (mine == null)
             {
                 // 「最初の接続を保つ」設定: すでに送信中なので、後から来た接続は断る
-                AppLog.Warn(Loc.Get("log.source.busy"));
+                _st.Fail(Loc.Get("log.source.busy"));
                 await WriteAsync(stream, "HTTP/1.0 403 Forbidden\r\n\r\n", ct);
                 return;
             }
@@ -173,6 +173,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
             await WriteAsync(stream, req.Proto.StartsWith("HTTP/1.1", StringComparison.Ordinal)
                 ? "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n" : "HTTP/1.0 200 OK\r\n\r\n", sct);
 
+            _st.LastProblem = null;
             var mime = NormalizeMime(req.Header("Content-Type"));
             var agent = Sanitize(HeaderText.Decode(req.Header("User-Agent") ?? req.Header("ice-name") ?? "-"));
             var via = stream is SslStream ssl ? $" [TLS {ssl.SslProtocol}]" : "";
@@ -199,7 +200,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
     }
 
     /// <summary>認証失敗の理由別ログ。受け取ったユーザー名は出すが、パスワードは出さない。</summary>
-    private static void LogAuthFail(AuthResult r, string user, SourceRequest req)
+    private void LogAuthFail(AuthResult r, string user, SourceRequest req)
     {
         var key = r switch
         {
@@ -207,7 +208,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
             AuthResult.BadPassword => "log.source.auth.pass",
             _ => "log.source.auth.none",
         };
-        AppLog.Warn(Loc.Get(key, Sanitize(user), Sanitize(req.HeaderNames())));
+        _st.Fail(Loc.Get(key, Sanitize(user), Sanitize(req.HeaderNames())));
     }
 
     private async Task<long> PumpAsync(IBodyReader body, CancellationToken ct)
@@ -227,7 +228,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
                 try { n = await body.ReadAsync(buf.AsMemory(fill), idle.Token); }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
-                    AppLog.Warn(Loc.Get("log.source.idle", (int)_o.SourceIdleTimeout.TotalSeconds));
+                    _st.Fail(Loc.Get("log.source.idle", (int)_o.SourceIdleTimeout.TotalSeconds));
                     break;
                 }
                 if (n == 0) break;

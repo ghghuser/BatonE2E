@@ -50,6 +50,7 @@ public sealed class UpstreamClient : IAsyncDisposable
                 reason = ex.InnerException?.Message is { Length: > 0 } inner ? ex.Message + " / " + inner : ex.Message;
             }
             if (gotData) delay = _initialDelay;
+            _stats.UpstreamRetry++;
             _stats.Upstream = UpstreamStatus.Waiting;
             _stats.UpstreamError = reason;
             if (reason != lastLogged || gotData) AppLog.Warn(Loc.Get("log.mirror.lost", reason, (int)Math.Ceiling(delay.TotalSeconds)));
@@ -106,6 +107,7 @@ public sealed class UpstreamClient : IAsyncDisposable
                 haveConfirm = true;
                 _stats.Upstream = UpstreamStatus.Connected;
                 _stats.UpstreamError = "";
+                _stats.UpstreamRetry = 0;
                 AppLog.Info(Loc.Get("log.mirror.connected"));
             }
             else
