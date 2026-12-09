@@ -26,6 +26,7 @@ public static class AppTheme
         ["LineBrush"] = ("#3F4147", "#CBD3D1"),
         ["TextBrush"] = ("#E3E5E8", "#1C2321"),
         ["MutedBrush"] = ("#9AA0A6", "#5B6764"),
+        ["SongBrush"] = ("#7FD8FF", "#0A6C96"),
         ["AccentBrush"] = ("#19786B", "#1B8272"),
         ["AccentHoverBrush"] = ("#2BA48D", "#0F6153"),
         ["BtnBrush"] = ("#3A3C42", "#DCE3E1"),

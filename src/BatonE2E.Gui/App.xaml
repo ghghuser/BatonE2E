@@ -14,6 +14,7 @@
     <SolidColorBrush x:Key="LineBrush" Color="#3F4147"/>
     <SolidColorBrush x:Key="TextBrush" Color="#E3E5E8"/>
     <SolidColorBrush x:Key="MutedBrush" Color="#9AA0A6"/>
+    <SolidColorBrush x:Key="SongBrush" Color="#7FD8FF"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#5865F2"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#6D78F5"/>
     <SolidColorBrush x:Key="BtnBrush" Color="#3A3C42"/>
