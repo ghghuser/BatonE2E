@@ -182,6 +182,12 @@ function showInfo(m){ // 配信の情報（暗号化されて届く）。値は�
 function originPage(){ // 鏡のページが「配信元URL」を表示する設定のときだけ入っている
   try{return JSON.parse(document.querySelector('meta[name="batone-mirrors"]').content).origin||"";}catch{return"";}
 }
+function viewerId(stream){ // 配信側の一覧で端末を見分けるための乱数。配信を始め直すと変わる
+  try{const s=JSON.parse(localStorage.getItem("batone-id"));if(s&&s.s===stream&&/^[a-z0-9]{6}$/.test(s.i))return s.i;}catch{}
+  const abc="abcdefghjkmnpqrstuvwxyz23456789",i=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>abc[n%abc.length]).join("");
+  try{localStorage.setItem("batone-id",JSON.stringify({s:stream,i}));}catch{}
+  return i;
+}
 async function deriveKey(h){
   const id=h.salt+"|"+h.iter+"|"+pw;
   if(key&&keyId===id)return;
@@ -443,6 +449,7 @@ async function onMsg(d){
     let h;try{h=JSON.parse(d);}catch{throw new Fatal(T.hdr);}
     if(h.v!==1||h.kdf!=="PBKDF2-SHA256"||!Number.isInteger(h.iter)||h.iter<IT_MIN||h.iter>IT_MAX)throw new Fatal(T.hdr);
     sid=b64(h.sid);if(sid.length!==4||b64(h.salt).length<16)throw new Fatal(T.hdr);
+    try{ws.send("id:"+viewerId(h.sid));}catch{}
     setStatus(T.deriving);await deriveKey(h);
     await setMime(h.mime||"audio/mpeg");
     expect=null;gotConfirm=false;needSync=true;queue.length=0;mp3Restart();

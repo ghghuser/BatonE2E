@@ -183,7 +183,10 @@ internal sealed class ViewerServer : IAsyncDisposable
         var connId = _hub.Stats.Connections.Open(remote, ctx.Request.Headers.UserAgent.ToString());
         _hub.Stats.RaiseViewerJoined(remote, v.CountAtJoin);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
-        var recv = Task.Run(() => DrainIncomingAsync(ws, cts), ctx.RequestAborted);
+        var recv = Task.Run(() => DrainIncomingAsync(ws, cts, text =>
+        {
+            if (text.StartsWith("id:", StringComparison.Ordinal)) _hub.Stats.Connections.SetViewerId(connId, text[3..]);
+        }), ctx.RequestAborted);
         try
         {
             await SendAsync(ws, Encoding.UTF8.GetBytes(v.HeaderJson), WebSocketMessageType.Text, cts.Token);
@@ -217,8 +220,8 @@ internal sealed class ViewerServer : IAsyncDisposable
         await ws.SendAsync(data.AsMemory(), type, true, t.Token);
     }
 
-    /// <summary>視聴者からの受信は使わない。閉じ要求の検出だけ行う。</summary>
-    private static async Task DrainIncomingAsync(WebSocket ws, CancellationTokenSource cts)
+    /// <summary>視聴者からの受信は、閉じ要求の検出と、短い1行の通知（端末の乱数ID）だけ。ほかは読み捨てる。</summary>
+    private static async Task DrainIncomingAsync(WebSocket ws, CancellationTokenSource cts, Action<string> onText)
     {
         var buf = new byte[256];
         try
@@ -227,6 +230,8 @@ internal sealed class ViewerServer : IAsyncDisposable
             {
                 var r = await ws.ReceiveAsync(buf.AsMemory(), cts.Token);
                 if (r.MessageType == WebSocketMessageType.Close) break;
+                if (r.MessageType == WebSocketMessageType.Text && r.EndOfMessage && r.Count <= 16)
+                    onText(Encoding.ASCII.GetString(buf, 0, r.Count));
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or WebSocketException) { }

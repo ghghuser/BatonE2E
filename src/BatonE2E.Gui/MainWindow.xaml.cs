@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         _textBrush = (Brush)FindResource("TextBrush");
         Title = AppInfo.Title;
         // 見出しは一覧の外に固定し、幅は一覧（スクロールバーを除いた幅）にそろえる
-        FillConnRow(gConnHead, new[] { "gui.conn.col.ip", "gui.conn.col.host", "gui.conn.col.agent", "gui.conn.col.time" }.Select(k => Loc.Get(k)).ToArray(), "MutedBrush", false);
+        FillConnRow(gConnHead, new[] { "gui.conn.col.ip", "gui.conn.col.id", "gui.conn.col.host", "gui.conn.col.agent", "gui.conn.col.time" }.Select(k => Loc.Get(k)).ToArray(), "MutedBrush", false);
         spConn.SizeChanged += (_, e) => gConnHead.Width = e.NewSize.Width;
         chkPause.Content = Loc.Get("gui.conn.pause");
         chkPause.ToolTip = Loc.Get("gui.tip.pause");
@@ -572,7 +572,7 @@ public partial class MainWindow : Window
                 ? Loc.Get("gui.conn.since", r.Start.ToString("HH:mm:ss"))
                 : Loc.Get("gui.conn.range", r.Start.ToString("HH:mm:ss"), r.End!.Value.ToString("HH:mm:ss"));
             // 切断した人は灰色
-            FillConnRow(g, new[] { r.Ip, r.Host.Length > 0 ? r.Host : "-", r.Agent.Length > 0 ? r.Agent : "-", time }, r.Connected ? "TextBrush" : "MutedBrush", true);
+            FillConnRow(g, new[] { r.Ip, r.ViewerId.Length > 0 ? r.ViewerId : "-", r.Host.Length > 0 ? r.Host : "-", r.Agent.Length > 0 ? r.Agent : "-", time }, r.Connected ? "TextBrush" : "MutedBrush", true);
             spConn.Children.Add(g);
         }
     }
@@ -583,6 +583,7 @@ public partial class MainWindow : Window
         var widths = new[]
         {
             new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnIp" },
+            new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnId" },
             new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
             new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
             new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnTime" },
@@ -592,7 +593,7 @@ public partial class MainWindow : Window
         {
             var t = new TextBlock { Text = texts[i], TextTrimming = TextTrimming.CharacterEllipsis };
             t.SetResourceReference(TextBlock.ForegroundProperty, brush);
-            if (tips && i is 1 or 2 && texts[i] != "-") t.ToolTip = texts[i];
+            if (tips && i is 2 or 3 && texts[i] != "-") t.ToolTip = texts[i];
             var cell = new Border { Child = t, Padding = new Thickness(6, 2, 6, 2), BorderThickness = new Thickness(0, 0, i < texts.Length - 1 ? 1 : 0, 1) };
             cell.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
             Grid.SetColumn(cell, i);

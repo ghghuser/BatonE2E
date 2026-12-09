@@ -6,7 +6,7 @@ namespace BatonE2E.Core.Engine;
 public enum RejectKind { Denied, RateLimited, ConnLimit, Full }
 
 /// <summary>接続一覧の1行（読み取り用の複製）。</summary>
-public sealed record ConnectionInfo(long Id, string Ip, string Host, DateTime Start, DateTime? End, string Agent)
+public sealed record ConnectionInfo(long Id, string Ip, string Host, DateTime Start, DateTime? End, string Agent, string ViewerId = "")
 {
     public bool Connected => End == null;
 }
@@ -25,6 +25,7 @@ public sealed class ConnectionTracker
         public DateTime Start;
         public DateTime? End;
         public string Agent = "";
+        public string ViewerId = "";
     }
 
     private readonly object _lock = new();
@@ -93,6 +94,21 @@ public sealed class ConnectionTracker
         return id;
     }
 
+    /// <summary>視聴ページが知らせてきた端末ごとの乱数ID。決まった形（英小文字と数字の6文字）だけを、1回だけ受け付ける。
+    /// 相手が自由に名乗れるので、目印であって本人確認には使えない。</summary>
+    public bool SetViewerId(long id, string viewerId)
+    {
+        if (viewerId.Length != 6 || !viewerId.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9')) return false;
+        lock (_lock)
+        {
+            var r = _recs.Find(x => x.Id == id);
+            if (r == null || r.ViewerId.Length > 0) return false;
+            r.ViewerId = viewerId;
+        }
+        Interlocked.Increment(ref _ver);
+        return true;
+    }
+
     public void Close(long id)
     {
         lock (_lock)
@@ -110,7 +126,7 @@ public sealed class ConnectionTracker
         {
             var live = _recs.Where(r => r.End == null).OrderByDescending(r => r.Start);
             var gone = _recs.Where(r => r.End != null).OrderByDescending(r => r.End);
-            return live.Concat(gone).Take(max).Select(r => new ConnectionInfo(r.Id, r.Ip, r.Host, r.Start, r.End, r.Agent)).ToList();
+            return live.Concat(gone).Take(max).Select(r => new ConnectionInfo(r.Id, r.Ip, r.Host, r.Start, r.End, r.Agent, r.ViewerId)).ToList();
         }
     }
 

@@ -27,6 +27,11 @@ internal static class ConnectionTests
         c.Close(b);
         T.Check("接続一覧: 変化のたびに版が上がる（画面は変わったときだけ作り直す）", c.Version > v && c.Active == 0);
 
+        var ic = new ConnectionTracker { Resolver = _ => Task.FromResult("") };
+        var iid = ic.Open("10.0.0.5");
+        T.Check("端末ID: 不正な形は受け付けない", !ic.SetViewerId(iid, "ABC") && !ic.SetViewerId(iid, "abc<>1") && !ic.SetViewerId(iid, "abcdefg"));
+        T.Check("端末ID: 決まった形は1回だけ受け付ける", ic.SetViewerId(iid, "abc234") && !ic.SetViewerId(iid, "zzz999") && ic.Snapshot()[0].ViewerId == "abc234");
+
         var rc = new ConnectionTracker();
         long clock = 1000;
         rc.NowMs = () => clock;
