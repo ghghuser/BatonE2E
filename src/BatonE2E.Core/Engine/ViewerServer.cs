@@ -78,14 +78,14 @@ internal sealed class ViewerServer : IAsyncDisposable
         var r = _ac.Check(ip, ctx.Request.Headers.UserAgent.ToString(), ctx.Request.Host.Host);
         if (r.Decision == AccessDecision.Denied)
         {
-            _hub.Stats.Connections.Reject(RejectKind.Denied);
+            _hub.Stats.Connections.Reject(RejectKind.Denied, ip);
             if (r.LogIt) AppLog.Warn(Loc.Get("log.access.denied", ip));
             ctx.Response.StatusCode = 403;
             return;
         }
         if (r.Decision == AccessDecision.RateLimited)
         {
-            _hub.Stats.Connections.Reject(RejectKind.RateLimited);
+            _hub.Stats.Connections.Reject(RejectKind.RateLimited, ip);
             if (r.NewBan) AppLog.Warn(Loc.Get("log.access.rate", ip, _o.Access.RateWindowSec, _o.Access.RateMaxRequests, r.RetryAfterSec));
             ctx.Response.Headers["Retry-After"] = r.RetryAfterSec.ToString();
             ctx.Response.StatusCode = 429;
@@ -149,7 +149,7 @@ internal sealed class ViewerServer : IAsyncDisposable
         if (_hub.Paused) { ctx.Response.StatusCode = 503; return; }
         if (!_ac.TryAcquire(remote))
         {
-            _hub.Stats.Connections.Reject(RejectKind.ConnLimit);
+            _hub.Stats.Connections.Reject(RejectKind.ConnLimit, remote);
             AppLog.Warn(Loc.Get("log.access.percli", remote, _o.Access.MaxConnPerClient));
             ctx.Response.StatusCode = 429;
             return;
@@ -169,7 +169,7 @@ internal sealed class ViewerServer : IAsyncDisposable
         var v = _hub.TryAddViewer(_o.ViewerQueue, remote);
         if (v == null)
         {
-            _hub.Stats.Connections.Reject(RejectKind.Full);
+            _hub.Stats.Connections.Reject(RejectKind.Full, remote);
             AppLog.Warn(Loc.Get("log.viewer.full", _o.MaxViewers, remote));
             ctx.Response.StatusCode = 503;
             return;

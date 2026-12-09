@@ -94,6 +94,8 @@ public partial class MainWindow
     private void OnBrowseSound(TextBox box)
     {
         var dlg = new OpenFileDialog { Filter = Loc.Get("gui.sound.filter"), CheckFileExists = true };
+        var samples = Path.Combine(AppContext.BaseDirectory, "sounds");
+        if (box.Text.Trim().Length == 0 && Directory.Exists(samples)) dlg.InitialDirectory = samples;
         if (dlg.ShowDialog(this) == true) box.Text = dlg.FileName;
     }
 

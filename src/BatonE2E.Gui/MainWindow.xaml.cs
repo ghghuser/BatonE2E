@@ -42,6 +42,9 @@ public partial class MainWindow : Window
         _errBrush = (Brush)FindResource("ErrBrush");
         _textBrush = (Brush)FindResource("TextBrush");
         Title = AppInfo.Title;
+        // 見出しは一覧の外に固定し、幅は一覧（スクロールバーを除いた幅）にそろえる
+        FillConnRow(gConnHead, new[] { "gui.conn.col.ip", "gui.conn.col.host", "gui.conn.col.agent", "gui.conn.col.time" }.Select(k => Loc.Get(k)).ToArray(), "MutedBrush", false);
+        spConn.SizeChanged += (_, e) => gConnHead.Width = e.NewSize.Width;
         chkPause.Content = Loc.Get("gui.conn.pause");
         chkPause.ToolTip = Loc.Get("gui.tip.pause");
         chkPause.Checked += (_, _) => _engine?.SetPaused(true);
@@ -539,28 +542,36 @@ public partial class MainWindow : Window
         }
         foreach (var r in rows)
         {
-            var g = new Grid { Margin = new Thickness(0, 1, 0, 1), Background = Brushes.Transparent, ContextMenu = ConnMenu(r) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnIp" });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnTime" });
+            var g = new Grid { Background = Brushes.Transparent, ContextMenu = ConnMenu(r) };
             var time = r.Connected
                 ? Loc.Get("gui.conn.since", r.Start.ToString("HH:mm:ss"))
                 : Loc.Get("gui.conn.range", r.Start.ToString("HH:mm:ss"), r.End!.Value.ToString("HH:mm:ss"));
-            var cells = new[]
-            {
-                new TextBlock { Text = r.Ip, Margin = new Thickness(0, 0, 14, 0) },
-                new TextBlock { Text = r.Host.Length > 0 ? r.Host : "-", TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Host.Length > 0 ? r.Host : null, Margin = new Thickness(0, 0, 14, 0) },
-                new TextBlock { Text = r.Agent.Length > 0 ? r.Agent : "-", TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = r.Agent.Length > 0 ? r.Agent : null, Margin = new Thickness(0, 0, 14, 0) },
-                new TextBlock { Text = time },
-            };
-            for (var i = 0; i < cells.Length; i++)
-            {
-                if (!r.Connected) cells[i].SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");   // 切断した人は灰色
-                Grid.SetColumn(cells[i], i);
-                g.Children.Add(cells[i]);
-            }
+            // 切断した人は灰色
+            FillConnRow(g, new[] { r.Ip, r.Host.Length > 0 ? r.Host : "-", r.Agent.Length > 0 ? r.Agent : "-", time }, r.Connected ? "TextBrush" : "MutedBrush", true);
             spConn.Children.Add(g);
+        }
+    }
+
+    /// <summary>接続一覧の1行（見出しも同じ形）。列の幅をそろえ、薄い罫線を引く。</summary>
+    private static void FillConnRow(Grid g, string[] texts, string brush, bool tips)
+    {
+        var widths = new[]
+        {
+            new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnIp" },
+            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
+            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
+            new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnTime" },
+        };
+        foreach (var w in widths) g.ColumnDefinitions.Add(w);
+        for (var i = 0; i < texts.Length; i++)
+        {
+            var t = new TextBlock { Text = texts[i], TextTrimming = TextTrimming.CharacterEllipsis };
+            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            if (tips && i is 1 or 2 && texts[i] != "-") t.ToolTip = texts[i];
+            var cell = new Border { Child = t, Padding = new Thickness(6, 2, 6, 2), BorderThickness = new Thickness(0, 0, i < texts.Length - 1 ? 1 : 0, 1) };
+            cell.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+            Grid.SetColumn(cell, i);
+            g.Children.Add(cell);
         }
     }
 

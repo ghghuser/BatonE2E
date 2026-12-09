@@ -27,6 +27,16 @@ internal static class ConnectionTests
         c.Close(b);
         T.Check("接続一覧: 変化のたびに版が上がる（画面は変わったときだけ作り直す）", c.Version > v && c.Active == 0);
 
+        var rc = new ConnectionTracker();
+        long clock = 1000;
+        rc.NowMs = () => clock;
+        rc.Reject(RejectKind.Denied, "1.2.3.4");
+        rc.Reject(RejectKind.Denied, "1.2.3.4");
+        rc.Reject(RejectKind.Denied, "5.6.7.8");
+        T.Check("拒否数: 同じ接続元はすぐには数え直さない", rc.RejectedDenied == 2);
+        clock += ConnectionTracker.RecountMs;
+        rc.Reject(RejectKind.Denied, "1.2.3.4");
+        T.Check("拒否数: 時間がたてば数える", rc.RejectedDenied == 3);
         c.Reject(RejectKind.Denied); c.Reject(RejectKind.Denied); c.Reject(RejectKind.RateLimited); c.Reject(RejectKind.ConnLimit); c.Reject(RejectKind.Full);
         T.Check("拒否した接続: 種類ごとに数え、合計も出る", c.RejectedDenied == 2 && c.RejectedRate == 1 && c.RejectedConnLimit == 1 && c.RejectedFull == 1 && c.RejectedTotal == 5);
 

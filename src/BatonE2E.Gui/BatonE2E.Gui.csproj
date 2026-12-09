@@ -30,6 +30,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- 文言ファイルはコンソール版と共通（src/BatonE2E/Lang）。exeの横に置き、テキストエディタで修正可能 -->
+    <!-- 通知音のサンプル（このソフト用に合成した音）。exeの横の sounds フォルダへ -->
+    <Content Include="..\..\assets\sounds\*.wav" Link="sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\BatonE2E\Lang\*.ini" Link="Lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

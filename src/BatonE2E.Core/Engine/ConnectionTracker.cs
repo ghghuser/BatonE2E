@@ -46,8 +46,25 @@ public sealed class ConnectionTracker
 
     public int Active { get { lock (_lock) return _recs.Count(r => r.End == null); } }
 
-    public void Reject(RejectKind kind)
+    /// <summary>同じ接続元を数え直すまでの時間。視聴ページは自動で再接続を続けるので、そのたびには数えない。</summary>
+    public const long RecountMs = 5 * 60_000;
+    private readonly Dictionary<(string, RejectKind), long> _counted = new();
+
+    /// <summary>時刻（ミリ秒。試験で差し替える）。</summary>
+    public Func<long> NowMs { get; set; } = () => Environment.TickCount64;
+
+    public void Reject(RejectKind kind, string ip = "")
     {
+        if (ip.Length > 0)
+        {
+            lock (_lock)
+            {
+                var now = NowMs();
+                if (_counted.TryGetValue((ip, kind), out var at) && now - at < RecountMs) return;
+                if (_counted.Count >= 10_000) _counted.Clear();
+                _counted[(ip, kind)] = now;
+            }
+        }
         switch (kind)
         {
             case RejectKind.Denied: Interlocked.Increment(ref _den); break;

@@ -316,8 +316,8 @@ public partial class MainWindow
         };
         tbProfileLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentHoverBrush");
         row.Children.Add(tbProfileLabel);
-        // 変更があるときは、見出しを黄文字にして、入力欄の右側に知らせる
-        tbDirty = new TextBlock { Text = Loc.Get("gui.set.dirty"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(10, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        // 変更があるときは、見出しを黄文字にして、下の段で知らせる
+        tbDirty = new TextBlock { Text = Loc.Get("gui.set.dirty"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
         tbDirty.SetResourceReference(TextBlock.ForegroundProperty, "WarnBrush");
 
         // プロファイルが無い（なし）ときは、入力欄が空で薄く「（なし）」と出す。入力し始めると消える
@@ -362,7 +362,6 @@ public partial class MainWindow
         };
         combo.Children.Add(popProfiles);
         row.Children.Add(combo);
-        row.Children.Add(tbDirty);
 
         btnSave = ProfileButton("gui.set.save", OnProfileSave);
         btnSave.SetResourceReference(StyleProperty, "PrimaryButton");
@@ -372,7 +371,10 @@ public partial class MainWindow
         row.Children.Add(btnProfileDelete);
         row.Children.Add(btnReload);
         _fields["Profile"] = new List<Control> { tbProfileName };
-        profileBar.Child = row;
+        var lines = new StackPanel();
+        lines.Children.Add(row);
+        lines.Children.Add(tbDirty);
+        profileBar.Child = lines;
         RefreshProfiles();
     }
 
