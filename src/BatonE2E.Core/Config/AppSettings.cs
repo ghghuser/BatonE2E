@@ -32,6 +32,8 @@ public sealed class AppSettings
     public int ViewPort { get; set; } = 8080;
     /// <summary>視聴ページのURLパス（例: /live-abc）。</summary>
     public string ViewPath { get; set; } = "/";
+    /// <summary>視聴者に知らせる公開URL（利用者が手で入れる控え。中継の動きには使わない）。</summary>
+    public string PublicUrl { get; set; } = "";
     public string Mount { get; set; } = "/stream";
     /// <summary>空なら起動ごとに自動生成。</summary>
     public string SourcePassword { get; set; } = "";
@@ -111,6 +113,8 @@ public sealed class AppSettings
         if (m.Any(c => c <= ' ' || c == '?' || c == '#')) m = "/stream";
         Mount = m;
         ViewPath = EngineOptions.NormalizeViewPath(ViewPath);
+        PublicUrl = (PublicUrl ?? "").Trim();
+        if (PublicUrl.Length > 500) PublicUrl = PublicUrl[..500];
         MaxViewers = Math.Clamp(MaxViewers, 1, 1000);
         var t = (SourceTls ?? "").ToLowerInvariant();
         SourceTls = t is "auto" or "off" or "on" ? t : "auto";

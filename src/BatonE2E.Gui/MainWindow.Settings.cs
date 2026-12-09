@@ -535,6 +535,7 @@ public partial class MainWindow
         tbViewPath.Text = s.ViewPath;
         tbMount.Text = s.Mount;
         tbPageTitle.Text = s.PageTitle;
+        _vPublicUrl.Text = s.PublicUrl;
         tbMaxViewers.Text = s.MaxViewers.ToString();
         tbSrcPass.Text = s.SourcePassword;
         tbViewPass.Text = s.ViewPassword;
@@ -598,6 +599,7 @@ public partial class MainWindow
             ViewPath = tbViewPath.Text,
             Mount = tbMount.Text,
             PageTitle = tbPageTitle.Text,
+            PublicUrl = _vPublicUrl.Text.Trim(),
             MaxViewers = Num(tbMaxViewers, "MaxViewers", "gui.set.maxviewers", 1, 1000),
             SourcePassword = tbSrcPass.Text,
             ViewPassword = tbViewPass.Text,

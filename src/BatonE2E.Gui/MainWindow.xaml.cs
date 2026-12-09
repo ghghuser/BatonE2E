@@ -31,7 +31,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _logTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly Brush _okBrush, _errBrush, _textBrush;
 
-    private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass;
+    private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass, _vPublicUrl;
 
     public MainWindow(AppSettings settings, bool settingsCorrupted)
     {
@@ -70,6 +70,15 @@ public partial class MainWindow : Window
         _vSrvFp = AddRow(gSource, "gui.lbl.fp");
         _vViewUrl = AddRow(gSource, "gui.lbl.viewurl");
         _vViewPass = AddRow(gView, "gui.lbl.viewpass");
+        // 公開URLは自分で入力する（トンネルのURLはアプリから分からないため）。プロファイルに含める
+        _vPublicUrl = AddRow(gView, "gui.lbl.publicurl");
+        _vPublicUrl.IsReadOnly = false;
+        _vPublicUrl.ToolTip = Loc.Get("gui.tip.publicurl");
+        _vPublicUrl.TextChanged += (_, _) =>
+        {
+            if (_running != null) _running.PublicUrl = _vPublicUrl.Text.Trim();
+            UpdateDirty();
+        };
 
         rbLogAll.Content = Loc.Get("gui.log.all");
         rbLogWarn.Content = Loc.Get("gui.log.warn");
