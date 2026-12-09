@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using BatonE2E.Core;
 using BatonE2E.Core.Config;
@@ -27,6 +28,27 @@ public partial class MainWindow
             var path = _set.NotifySound;
             if (notify && _set.NotifySoundEnabled && path.Length > 0) PlaySound(path);
         });
+    }
+
+    private void OnSourceChanged(bool connected)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var path = connected ? _set.SourceOnSound : _set.SourceOffSound;
+            if (_engine != null && path.Length > 0) PlaySound(path);
+        });
+    }
+
+    /// <summary>送信元の接続音・切断音の欄（ファイル名＋参照＋試聴）。</summary>
+    private TextBox SoundRow(string labelKey, string field)
+    {
+        var box = Txt(220);
+        var browse = new Button { Content = Loc.Get("gui.sound.browse"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+        browse.Click += (_, _) => OnBrowseSound(box);
+        var test = new Button { Content = Loc.Get("gui.sound.test"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+        test.Click += (_, _) => OnTestSound(box, field);
+        Row(labelKey, HPanel(box, browse, test), "gui.tip.srcsound", field);
+        return box;
     }
 
     /// <summary>ステータス画面の🔔／🔕。設定タブの「視聴者が接続したら音で知らせる」と同じものを切り替える。</summary>
@@ -69,16 +91,16 @@ public partial class MainWindow
         }
     }
 
-    private void OnBrowseSound()
+    private void OnBrowseSound(TextBox box)
     {
         var dlg = new OpenFileDialog { Filter = Loc.Get("gui.sound.filter"), CheckFileExists = true };
-        if (dlg.ShowDialog(this) == true) tbSound.Text = dlg.FileName;
+        if (dlg.ShowDialog(this) == true) box.Text = dlg.FileName;
     }
 
-    private void OnTestSound()
+    private void OnTestSound(TextBox box, string field)
     {
         ClearMarks();
-        var path = tbSound.Text.Trim();
+        var path = box.Text.Trim();
         string? err = null;
         if (path.Length == 0) err = Loc.Get("gui.sound.err.empty");
         else if (!AppSettings.SoundExtensions.Contains(Path.GetExtension(path).ToLowerInvariant())) err = Loc.Get("gui.err.soundext");
@@ -86,7 +108,7 @@ public partial class MainWindow
         if (err != null)
         {
             SetMsg(err, Msg.Err);
-            if (_fields.TryGetValue("NotifySound", out var arr)) foreach (var c in arr) c.BorderBrush = _errBrush;
+            if (_fields.TryGetValue(field, out var arr)) foreach (var c in arr) c.BorderBrush = _errBrush;
             return;
         }
         SetMsg("", Msg.Muted);

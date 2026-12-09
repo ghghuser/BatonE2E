@@ -72,6 +72,14 @@ public sealed class EngineStats
         catch (Exception) { /* 通知側の失敗で配信を止めない */ }
     }
 
+    /// <summary>送信元がつながった（true）・切れた（false）とき。乗り換えでは呼ばない。別スレッドから呼ばれる。</summary>
+    public event Action<bool>? SourceChanged;
+    internal void RaiseSourceChanged(bool connected)
+    {
+        try { SourceChanged?.Invoke(connected); }
+        catch (Exception) { /* 通知側の失敗で配信を止めない */ }
+    }
+
     internal void AddFrame() => Interlocked.Increment(ref _frames);
     internal void AddCheck(bool ok)
     {

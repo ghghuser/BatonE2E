@@ -75,6 +75,8 @@ internal static class IntegrationTests
         var joined = 0;
         eng.Stats.ViewerJoined += (_, _) => Interlocked.Increment(ref joined);
 
+        var srcEvents = 0;
+        eng.Stats.SourceChanged += on => { if (on) Interlocked.Increment(ref srcEvents); };
         var v = new Viewer();
         var vtask = Task.Run(() => v.RunAsync(o.ViewPort, ViewPw));
         await WaitAsync(() => v.PasswordOk);
@@ -114,6 +116,8 @@ internal static class IntegrationTests
         T.Check("結合: SOURCE /mount ICE/1.0（3語形式）応答200", r4.StartsWith("HTTP/1.0 200"));
         await WaitAsync(() => v.Audio().Length >= d1.Length + d2.Length + d3.Length + d4.Length);
         T.Check("結合: SOURCE /mount ICE/1.0 音声が一致", v.Audio().SequenceEqual(d1.Concat(d2).Concat(d3).Concat(d4)));
+
+        T.Check("結合: 送信元の接続が通知される", Volatile.Read(ref srcEvents) > 0);
 
         // 曲名更新
         var m = await SendAsync(o.SourcePort, $"GET /admin/metadata?mode=updinfo&mount=/m&song=%E6%9B%B2%E5%90%8D+A HTTP/1.0\r\nAuthorization: Basic {basic}\r\n\r\n", Array.Empty<byte>());

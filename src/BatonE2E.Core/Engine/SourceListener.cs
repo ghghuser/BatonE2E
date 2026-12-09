@@ -179,7 +179,9 @@ internal sealed partial class SourceListener : IAsyncDisposable
             var via = stream is SslStream ssl ? $" [TLS {ssl.SslProtocol}]" : "";
             AppLog.Info(Loc.Get("log.source.connect", (req.IceStyle ? "ICE/1.0" : req.Method + " " + req.Proto) + via, mime, agent));
             if (mime != "audio/mpeg") AppLog.Info(Loc.Get("log.source.nonmp3", mime));
+            var wasActive = _st.SourceActive;
             _st.SourceActive = true; _st.SourceMime = mime;
+            if (!wasActive) _st.RaiseSourceChanged(true);
             _hub.SetMime(mime);
 
             IBodyReader body = req.Header("Transfer-Encoding")?.Contains("chunked", StringComparison.OrdinalIgnoreCase) == true
@@ -299,7 +301,11 @@ internal sealed partial class SourceListener : IAsyncDisposable
         if (s == null) return;
         lock (_lock)
         {
-            if (ReferenceEquals(_active, s)) { _active = null; _st.SourceActive = false; }
+            if (ReferenceEquals(_active, s))
+            {
+                _active = null;
+                if (_st.SourceActive) { _st.SourceActive = false; _st.RaiseSourceChanged(false); }
+            }
         }
         s.Dispose();
     }

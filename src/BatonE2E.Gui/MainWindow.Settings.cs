@@ -37,7 +37,7 @@ public partial class MainWindow
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
     private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
-    private TextBox tbSound = null!, tbUpstream = null!;
+    private TextBox tbSound = null!, tbUpstream = null!, tbSrcOnSound = null!, tbSrcOffSound = null!;
     private RadioButton rbModeRelay = null!, rbModeMirror = null!;
     private Button btnGenSrc = null!, btnGenView = null!, btnProfileSave = null!, btnProfileDelete = null!;
     private TextBox tbProfileName = null!;
@@ -229,10 +229,12 @@ public partial class MainWindow
         tbSound = Txt(220);
         tbSound.TextChanged += (_, _) => UpdateBell();
         btnBrowseSound = new Button { Content = Loc.Get("gui.sound.browse"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
-        btnBrowseSound.Click += (_, _) => OnBrowseSound();
+        btnBrowseSound.Click += (_, _) => OnBrowseSound(tbSound);
         btnTestSound = new Button { Content = Loc.Get("gui.sound.test"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
-        btnTestSound.Click += (_, _) => OnTestSound();
+        btnTestSound.Click += (_, _) => OnTestSound(tbSound, "NotifySound");
         Row("gui.set.sound", HPanel(tbSound, btnBrowseSound, btnTestSound), "gui.tip.sound", "NotifySound");
+        tbSrcOnSound = SoundRow("gui.set.srconsound", "SourceOnSound");
+        tbSrcOffSound = SoundRow("gui.set.srcoffsound", "SourceOffSound");
 
         Group("gui.grp.files");
         btnTemplate = new Button { Content = Loc.Get("gui.set.template"), Padding = new Thickness(10, 2, 10, 2) };
@@ -559,6 +561,8 @@ public partial class MainWindow
         UpdateMirrorPreview();
         chkTray.IsChecked = s.MinimizeToTray;
         tbSound.Text = s.NotifySound;
+        tbSrcOnSound.Text = s.SourceOnSound;
+        tbSrcOffSound.Text = s.SourceOffSound;
         chkSoundOn.IsChecked = s.NotifySoundEnabled;
         rbNotifyEvery.IsChecked = s.NotifyMode == JoinNotifier.Every;
         rbNotifyZero.IsChecked = s.NotifyMode == JoinNotifier.FromZero;
@@ -609,6 +613,8 @@ public partial class MainWindow
             LogToFile = chkLogFile.IsChecked == true,
             MinimizeToTray = chkTray.IsChecked == true,
             NotifySound = tbSound.Text,
+            SourceOnSound = tbSrcOnSound.Text.Trim(),
+            SourceOffSound = tbSrcOffSound.Text.Trim(),
             NotifySoundEnabled = chkSoundOn.IsChecked == true,
             NotifyMode = rbNotifyFirst.IsChecked == true ? JoinNotifier.FirstOnly : rbNotifyZero.IsChecked == true ? JoinNotifier.FromZero : JoinNotifier.Every,
             CurrentProfile = _curProfile,
@@ -653,11 +659,18 @@ public partial class MainWindow
     private static bool IsBadSound(string path) =>
         path.Length > 0 && !AppSettings.SoundExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
 
+    private void KeepGoodSounds(AppSettings ns)
+    {
+        if (IsBadSound(ns.NotifySound)) ns.NotifySound = _set.NotifySound;
+        if (IsBadSound(ns.SourceOnSound)) ns.SourceOnSound = _set.SourceOnSound;
+        if (IsBadSound(ns.SourceOffSound)) ns.SourceOffSound = _set.SourceOffSound;
+    }
+
     /// <summary>「設定」タブの項目（全体の設定）は、変えた時点で反映して保存する。</summary>
     private void ApplyGlobals(AppSettings ns)
     {
         // 通知音のファイル名は入力の途中なら前の値のまま（誤りは控えを書くときに知らせる）
-        if (IsBadSound(ns.NotifySound)) ns.NotifySound = _set.NotifySound;
+        KeepGoodSounds(ns);
         if (ns.SameGlobals(_set)) return;
         var themeChanged = ns.Theme != _set.Theme;
         var langChanged = ns.Language != _set.Language && Loc.Resolve(ns.Language) != Loc.Language;
@@ -691,14 +704,15 @@ public partial class MainWindow
     private void FlushDraft()
     {
         _draftTimer.Stop();
-        if (IsBadSound(tbSound.Text.Trim()))
+        foreach (var (box, field) in new[] { (tbSound, "NotifySound"), (tbSrcOnSound, "SourceOnSound"), (tbSrcOffSound, "SourceOffSound") })
         {
+            if (!IsBadSound(box.Text.Trim())) continue;
             SetMsg(Loc.Get("gui.set.notsaved", Loc.Get("gui.err.soundext")), Msg.Err);
-            if (_fields.TryGetValue("NotifySound", out var arr)) foreach (var c in arr) c.BorderBrush = _errBrush;
+            if (_fields.TryGetValue(field, out var arr)) foreach (var c in arr) c.BorderBrush = _errBrush;
         }
         var ns = ReadUi(out var issue);
         if (issue != null) return;
-        if (IsBadSound(ns.NotifySound)) ns.NotifySound = _set.NotifySound;
+        KeepGoodSounds(ns);
         WriteConfig(ns);
     }
 

@@ -314,6 +314,7 @@ public partial class MainWindow : Window
         _joinNotifier = new JoinNotifier();
         GraphReset();
         eng.Stats.ViewerJoined += OnViewerJoined;
+        eng.Stats.SourceChanged += OnSourceChanged;
 
         if (!o.IsMirror)
         {
@@ -356,6 +357,7 @@ public partial class MainWindow : Window
         var eng = _engine;
         _engine = null;
         if (eng != null) eng.Stats.ViewerJoined -= OnViewerJoined;
+        if (eng != null) eng.Stats.SourceChanged -= OnSourceChanged;
         if (eng != null) AppLog.Info(Loc.Get("gui.log.summary", eng.Stats.PeakViewers, eng.Stats.TotalViewers));
         if (eng != null) await eng.DisposeAsync();
         AppLog.Info(Loc.Get("gui.log.stopped"));
