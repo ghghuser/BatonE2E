@@ -125,6 +125,22 @@ internal static class IntegrationTests
         await WaitAsync(() => v.Has(FrameType.Metadata, "曲名 A"));
         T.Check("結合: 曲名が暗号化されて視聴者へ届く", v.Has(FrameType.Metadata, "曲名 A"));
 
+        // 曲名が Shift_JIS で届いても読める
+        await SendAsync(o.SourcePort, $"GET /admin/metadata?mode=updinfo&mount=/m&song=%8B%C8%96%BC+B HTTP/1.0\r\nAuthorization: Basic {basic}\r\n\r\n", Array.Empty<byte>());
+        await WaitAsync(() => v.Has(FrameType.Metadata, "曲名 B"));
+        T.Check("結合: Shift_JIS の曲名も読める", v.Has(FrameType.Metadata, "曲名 B") && eng.Stats.SongTitle == "曲名 B");
+
+        // 配信の情報（番組名など）。http/https 以外の関連URLは捨てる
+        var hd = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ice-name"] = "番組\u0001A", ["ice-genre"] = "Pop", ["ice-description"] = new string('x', 400),
+            ["ice-url"] = "https://example.com/p", ["ice-bitrate"] = "128",
+        };
+        var info = StreamInfo.From(k => hd.TryGetValue(k, out var x) ? x : null);
+        T.Check("配信情報: ヘッダーから読み取る",
+            info is { Name: "番組A", Genre: "Pop", Url: "https://example.com/p", Bitrate: 128 } && info.Description.Length == 300);
+        T.Check("配信情報: http以外のURLは捨てる", StreamInfo.WebUrl("javascript:alert(1)") == "" && StreamInfo.WebUrl("ftp://a/b") == "" && StreamInfo.WebUrl("https://u:p@a/") == "");
+
         // AAC+ の別名は audio/aac として扱う
         await SendAsync(o.SourcePort, $"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/aacp\r\n\r\n", Array.Empty<byte>());
         await WaitAsync(() => eng.Stats.SourceMime == "audio/aac");

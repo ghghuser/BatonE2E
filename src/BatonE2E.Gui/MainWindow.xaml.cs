@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly Brush _okBrush, _errBrush, _textBrush;
 
     private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass, _vPublicUrl;
+    private readonly TextBox[] _vInfo;   // 配信情報（曲名・番組名・ジャンル・番組説明・関連URL・ビットレート）
 
     public MainWindow(AppSettings settings, bool settingsCorrupted)
     {
@@ -82,6 +83,10 @@ public partial class MainWindow : Window
             if (_running != null) _running.PublicUrl = _vPublicUrl.Text.Trim();
             UpdateDirty();
         };
+
+        tbBoxInfo.Text = Loc.Get("gui.box.info");
+        _vInfo = new[] { "gui.lbl.song", "gui.lbl.progname", "gui.lbl.genre", "gui.lbl.progdesc", "gui.lbl.progurl", "gui.lbl.bitrate" }
+            .Select(k => AddRow(gInfo, k)).ToArray();
 
         rbLogAll.Content = Loc.Get("gui.log.all");
         rbLogWarn.Content = Loc.Get("gui.log.warn");
@@ -397,6 +402,7 @@ public partial class MainWindow : Window
         foreach (UIElement ch in gSource.Children)
             if (Grid.GetRow(ch) != urlRow) ch.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;
         tbBoxSource.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;
+        cardInfo.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;   // 鏡は暗号文しか扱わないので、中身は分からない
     }
 
     private string UpstreamText(EngineStats st, EngineOptions o) => st.Upstream switch
@@ -408,6 +414,23 @@ public partial class MainWindow : Window
         _ => "",
     };
 
+    /// <summary>配信ソフトから届いた情報を表示する。変わったときだけ書き換える（選択してコピーできるように）。</summary>
+    private void ShowStreamInfo(EngineStats? st)
+    {
+        var i = st?.Info ?? StreamInfo.Empty;
+        var song = st?.SongTitle ?? "";
+        var values = new[] { song, i.Name, i.Genre, i.Description, i.Url, i.Bitrate > 0 ? i.Bitrate + " kbps" : "" };
+        for (var n = 0; n < values.Length; n++)
+        {
+            var text = values[n].Length > 0 ? values[n] : "—";
+            if (_vInfo[n].Text != text) _vInfo[n].Text = text;
+        }
+        var line = string.Join("  /  ", new[] { song.Length > 0 ? "♪ " + song : "", i.Name }.Where(x => x.Length > 0));
+        tbSong.Text = line;
+        tbSong.ToolTip = line.Length > 0 ? line : null;
+        tbSong.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void UpdateStats()
     {
         var eng = _engine;
@@ -418,6 +441,7 @@ public partial class MainWindow : Window
             UpdateDot(null);
             UpdateTiles(null);
             tbSource.Text = "";
+            ShowStreamInfo(null);
             tbProblem.Text = "";
             chkPause.IsEnabled = false;
             chkPause.IsChecked = false;
@@ -427,6 +451,7 @@ public partial class MainWindow : Window
             return;
         }
         var st = eng.Stats;
+        ShowStreamInfo(st);
         chkPause.IsEnabled = true;
         UpdateConnections(eng);
         var live = st.SourceActive;

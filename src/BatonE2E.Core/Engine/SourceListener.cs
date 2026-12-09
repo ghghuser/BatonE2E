@@ -183,6 +183,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
             _st.SourceActive = true; _st.SourceMime = mime;
             if (!wasActive) _st.RaiseSourceChanged(true);
             _hub.SetMime(mime);
+            _st.Info = StreamInfo.From(req.Header);
 
             IBodyReader body = req.Header("Transfer-Encoding")?.Contains("chunked", StringComparison.OrdinalIgnoreCase) == true
                 ? new ChunkedBody(src) : new RawBody(src);
@@ -271,13 +272,21 @@ internal sealed partial class SourceListener : IAsyncDisposable
             {
                 var e = kv.IndexOf('=');
                 if (e <= 0 || kv[..e] != "song") continue;
-                var song = Uri.UnescapeDataString(kv[(e + 1)..].Replace('+', ' '));
+                var song = StreamInfo.Clean(DecodeQuery(kv[(e + 1)..]), 500);
                 AppLog.Info(Loc.Get("log.meta"));
+                _st.SongTitle = song;
                 _hub.PublishMetadata(song);
             }
         }
         await WriteAsync(stream, "HTTP/1.0 200 OK\r\nContent-Type: text/xml\r\n\r\n" +
             "<?xml version=\"1.0\"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>", ct);
+    }
+
+    /// <summary>URLの%表記をいったんバイトに戻してから読む（曲名は UTF-8 のことも Shift_JIS のこともある）。</summary>
+    internal static string DecodeQuery(string value)
+    {
+        var bytes = System.Web.HttpUtility.UrlDecodeToBytes(value, Encoding.Latin1);
+        return HeaderText.Decode(Encoding.Latin1.GetString(bytes));
     }
 
     private CancellationTokenSource? BeginSession(CancellationToken outer)
@@ -304,6 +313,8 @@ internal sealed partial class SourceListener : IAsyncDisposable
             if (ReferenceEquals(_active, s))
             {
                 _active = null;
+                _st.Info = StreamInfo.Empty;
+                _st.SongTitle = "";
                 if (_st.SourceActive) { _st.SourceActive = false; _st.RaiseSourceChanged(false); }
             }
         }

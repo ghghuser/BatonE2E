@@ -57,6 +57,9 @@ public sealed class EngineStats
 
     internal void TouchFrame() => Interlocked.Exchange(ref _lastFrameTicks, DateTime.UtcNow.Ticks);
     public volatile string SourceMime = "";
+    /// <summary>配信ソフトから届いた配信の情報と曲名（送信元が切れたら空に戻る。鏡は暗号文しか扱わないので常に空）。</summary>
+    public volatile StreamInfo Info = StreamInfo.Empty;
+    public volatile string SongTitle = "";
 
     internal void AddBytesIn(int n) => Interlocked.Add(ref _bytesIn, n);
     internal void AddBytesOut(int n) => Interlocked.Add(ref _bytesOut, n);
