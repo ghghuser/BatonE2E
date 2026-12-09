@@ -222,7 +222,7 @@ C# / .NET 8 / WPF(GUI) / win-x64 単一ファイル・自己完結。外部ラ�
 
 ## 15. 進行台帳（中断しても続きから進めるための記録。コミットのたびに更新する）
 **使い方**: 再開したら、まず `git log --oneline | head` とこの台帳を突き合わせ、**最初の未完了(☐)項目から**進める。完了済み(☑)を作り直さない。着手前に ☐→「◐着手中(日時・内容)」に変え、コミット＆pushしてから実装する。1項目＝1コミット（大きければ分割して項目を増やす）。完了時に ☑＋コミット短縮ID＋CI結果を書く。CIが赤なら修正が終わるまで次へ進まない。docs/.md/.txtのみの変更ではCIは動かない。
-**状態の目安**: 最終確認時点 = 2026-12-09、CIは緑（build98）。AG1〜AG3・AG11は実機OK。次: AG4以降 → S1 → T → C。欄の折りたたみは保留。
+**状態の目安**: 最終確認時点 = 2026-12-09、CIは緑（build104、876ee36）。AG3b〜AG8は実機確認待ち。次: AG9 → AG10 → AG12 → S1 → T → C。欄の折りたたみは保留。
 
 ### A. プロファイル保存の統一（第14章A）
 - ☑ A1（dc1b603、CI緑）Core: `AppSettings`から全体設定（Language/Theme/LogToFile/MinimizeToTray/NotifySound/NotifySoundEnabled/CurrentProfile）を分け、`ProfileStore`を新構造に。旧config.jsonから「既定」プロファイルへの移行（移行前はbackupへ退避）。ProfileTests/ConfigTestsを更新・追加。CI緑。
