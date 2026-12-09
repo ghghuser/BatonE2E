@@ -30,7 +30,10 @@ public sealed class StreamHub
     private readonly object _lock = new();
     private readonly List<ViewerConnection> _viewers = new();
     private string _mime = "audio/mpeg";
-    private string? _lastTitle;
+    private volatile bool _infoDirty;
+    private long _infoAt;
+    /// <summary>配信情報を送り直す間隔。連番があるので古いフレームは再送できず、途中から来た人（鏡の先を含む）にはこれで届く。</summary>
+    public const long InfoEveryMs = 5000;
     private static readonly JsonSerializerOptions MetaJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public StreamHub(FrameEncryptor enc, FrameDecryptor? monitor, int maxViewers, EngineStats stats)
@@ -78,6 +81,7 @@ public sealed class StreamHub
                 v = new ViewerConnection(h.ToJson(), _enc.ConfirmationFrame(), remote, queueSize);
             }
             _viewers.Add(v);
+            _infoDirty = true;
             v.CountAtJoin = _viewers.Count;
             return v;
         }
@@ -105,6 +109,7 @@ public sealed class StreamHub
     public void RemoveViewer(ViewerConnection v)
     {
         lock (_lock) _viewers.Remove(v);
+        _infoDirty = true;
     }
 
     public void SetMime(string mime)
@@ -119,12 +124,36 @@ public sealed class StreamHub
 
     public void PublishMetadata(string title)
     {
-        if (title.Length > 500) title = title[..500];
+        _stats.SongTitle = title.Length > 500 ? title[..500] : title;
+        SendInfo();
+    }
+
+    /// <summary>配信情報が変わった。次の <see cref="RefreshInfo"/> で送る。</summary>
+    public void InfoChanged() => _infoDirty = true;
+
+    /// <summary>定期的に呼ぶ。送信元があるときだけ、変化があれば（なくても一定間隔で）配信情報を送る。
+    /// 送信元がないのに送ると、鏡が「受信中」と表示してしまうため送らない。</summary>
+    public void RefreshInfo()
+    {
+        if (_mirror || !_stats.SourceActive) return;
+        if (!_infoDirty && Environment.TickCount64 - Interlocked.Read(ref _infoAt) < InfoEveryMs) return;
+        SendInfo();
+    }
+
+    /// <summary>曲名・番組名などと視聴者数を、音声と同じように暗号化して全視聴者へ送る。</summary>
+    public void SendInfo()
+    {
+        if (_mirror) return;
         lock (_lock)
         {
-            if (_lastTitle == title) return;
-            _lastTitle = title;
-            Publish(FrameType.Metadata, JsonSerializer.SerializeToUtf8Bytes(new { title }, MetaJson));
+            _infoDirty = false;
+            Interlocked.Exchange(ref _infoAt, Environment.TickCount64);
+            var i = _stats.Info;
+            Publish(FrameType.Metadata, JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                title = _stats.SongTitle, name = i.Name, genre = i.Genre, desc = i.Description, url = i.Url, br = i.Bitrate,
+                viewers = _viewers.Count, max = _max,
+            }, MetaJson));
         }
     }
 

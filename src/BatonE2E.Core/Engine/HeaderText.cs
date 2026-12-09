@@ -23,7 +23,7 @@ public static class HeaderText
     public static string Decode(string latin1)
     {
         var hasHigh = false;
-        foreach (var ch in latin1) { if (ch > 0x7F) { hasHigh = true; break; } if (ch > 0xFF) return latin1; }
+        foreach (var ch in latin1) { if (ch > 0xFF) return latin1; if (ch > 0x7F) hasHigh = true; }
         if (!hasHigh) return latin1;
         var bytes = Encoding.Latin1.GetBytes(latin1);
         try { return Strict.GetString(bytes); } catch (DecoderFallbackException) { }

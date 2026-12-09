@@ -50,6 +50,8 @@ public sealed class EngineOptions
     public int MirrorNumber { get; set; } = 1;
     /// <summary>ミラーでも視聴ページを配信する（既定はオフ）。</summary>
     public bool MirrorServePage { get; set; }
+    /// <summary>ミラーの視聴ページに、配信元（上流）のURLを表示する（既定はオフ）。</summary>
+    public bool MirrorShowOrigin { get; set; }
     /// <summary>元: 登録ミラーの視聴ページURL（1要素1件）。接続先は MirrorUrl.ParseList で作る。</summary>
     public List<string> AllowedMirrors { get; set; } = new();
     /// <summary>元: ミラーの許可の範囲。</summary>
@@ -104,6 +106,7 @@ public sealed class EngineOptions
             if (string.IsNullOrEmpty(SourcePassword)) throw new E2eCryptoException("empty-source-password");
             if (string.IsNullOrEmpty(ViewPassword)) throw new E2eCryptoException("empty-view-password");
             MirrorServePage = false;   // ミラー専用の設定
+            MirrorShowOrigin = false;
             var mirrors = MirrorUrl.ParseList(AllowedMirrors);
             if (mirrors.BadLine != null) throw new E2eCryptoException("bad-mirror-url: " + mirrors.BadLine);
             if (mirrors.Uris.Count > MirrorUrl.MaxListed) throw new E2eCryptoException("too-many-mirrors");

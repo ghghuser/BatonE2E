@@ -141,6 +141,8 @@ internal static class IntegrationTests
             info is { Name: "番組A", Genre: "Pop", Url: "https://example.com/p", Bitrate: 128 } && info.Description.Length == 300);
         T.Check("配信情報: http以外のURLは捨てる", StreamInfo.WebUrl("javascript:alert(1)") == "" && StreamInfo.WebUrl("ftp://a/b") == "" && StreamInfo.WebUrl("https://u:p@a/") == "");
 
+        T.Check("結合: 配信情報に視聴者数が入る", v.Has(FrameType.Metadata, "\"viewers\":1"));
+
         // AAC+ の別名は audio/aac として扱う
         await SendAsync(o.SourcePort, $"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/aacp\r\n\r\n", Array.Empty<byte>());
         await WaitAsync(() => eng.Stats.SourceMime == "audio/aac");

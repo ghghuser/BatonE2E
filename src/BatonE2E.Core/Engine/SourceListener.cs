@@ -184,6 +184,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
             if (!wasActive) _st.RaiseSourceChanged(true);
             _hub.SetMime(mime);
             _st.Info = StreamInfo.From(req.Header);
+            _hub.InfoChanged();
 
             IBodyReader body = req.Header("Transfer-Encoding")?.Contains("chunked", StringComparison.OrdinalIgnoreCase) == true
                 ? new ChunkedBody(src) : new RawBody(src);
@@ -274,7 +275,6 @@ internal sealed partial class SourceListener : IAsyncDisposable
                 if (e <= 0 || kv[..e] != "song") continue;
                 var song = StreamInfo.Clean(DecodeQuery(kv[(e + 1)..]), 500);
                 AppLog.Info(Loc.Get("log.meta"));
-                _st.SongTitle = song;
                 _hub.PublishMetadata(song);
             }
         }
@@ -315,6 +315,7 @@ internal sealed partial class SourceListener : IAsyncDisposable
                 _active = null;
                 _st.Info = StreamInfo.Empty;
                 _st.SongTitle = "";
+                _hub.SendInfo();   // 視聴ページの表示も消す
                 if (_st.SourceActive) { _st.SourceActive = false; _st.RaiseSourceChanged(false); }
             }
         }

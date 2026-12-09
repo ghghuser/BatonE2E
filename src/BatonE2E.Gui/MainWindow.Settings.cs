@@ -33,7 +33,7 @@ public partial class MainWindow
     private readonly Grid gSys = new() { Margin = new Thickness(4, 2, 10, 8) };
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
     private int _curTab;            // その番号（1=本家 2=鏡 3=その他）
-    private CheckBox chkMirrorPage = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
+    private CheckBox chkMirrorPage = null!, chkMirrorOrigin = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
     private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
@@ -180,6 +180,9 @@ public partial class MainWindow
         Row("gui.set.mirrorpath", tbMirrorPreview, "gui.tip.mirrorpath");
         chkMirrorPage = Check(Loc.Get("gui.set.mirrorpage"));
         Row("", chkMirrorPage, "gui.tip.mirrorpage");
+        chkMirrorOrigin = Check(Loc.Get("gui.set.showorigin"));
+        Row("", chkMirrorOrigin, "gui.tip.showorigin");
+        Warn("gui.sec.showorigin");
         tbUpstream.TextChanged += (_, _) => UpdateMirrorPreview();
         tbMirrorNo.TextChanged += (_, _) => UpdateMirrorPreview();
 
@@ -546,6 +549,7 @@ public partial class MainWindow
         rbTlsOff.IsChecked = s.SourceTls == "off";
         chkAnyUser.IsChecked = s.AcceptAnySourceUser;
         chkMirrorPage.IsChecked = s.MirrorServePage;
+        chkMirrorOrigin.IsChecked = s.MirrorShowOrigin;
         tbMirrorList.Text = s.AllowedMirrors.Replace("\r", "").Replace("\n", "\r\n");
         rbOrderOrigin.IsChecked = s.MirrorOrder != "mirrors";
         rbOrderMirrors.IsChecked = s.MirrorOrder == "mirrors";
@@ -592,6 +596,7 @@ public partial class MainWindow
             Mode = rbModeMirror.IsChecked == true ? "mirror" : "relay",
             UpstreamUrl = tbUpstream.Text,
             MirrorServePage = chkMirrorPage.IsChecked == true,
+            MirrorShowOrigin = chkMirrorOrigin.IsChecked == true,
             AllowedMirrors = tbMirrorList.Text.Replace("\r", ""),
             MirrorPolicy = rbPolicyAny.IsChecked == true ? "any" : "listed",
             MirrorOrder = rbOrderMirrors.IsChecked == true ? "mirrors" : "origin",

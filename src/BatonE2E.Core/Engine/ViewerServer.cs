@@ -110,7 +110,11 @@ internal sealed class ViewerServer : IAsyncDisposable
     /// <summary>ページへ埋め込む、登録ミラーの一覧（WebSocketの接続先）と許可モード。ミラー自身のページには埋め込まない。</summary>
     private string MirrorsJson()
     {
-        if (_o.IsMirror) return "{\"mirrors\":[],\"any\":false,\"first\":false}";
+        if (_o.IsMirror)
+        {
+            var origin = _o.MirrorShowOrigin ? StreamInfo.WebUrl(MirrorUrl.ToPageUri(_o.UpstreamUrl)?.AbsoluteUri ?? "") : "";
+            return System.Text.Json.JsonSerializer.Serialize(new { mirrors = Array.Empty<string>(), any = false, first = false, origin });
+        }
         var list = MirrorUrl.ParseList(_o.AllowedMirrors).Uris.Select(u => u.AbsoluteUri).ToArray();
         return System.Text.Json.JsonSerializer.Serialize(new { mirrors = list, any = _o.MirrorPolicy == MirrorPolicy.Any, first = _o.MirrorFirst });
     }

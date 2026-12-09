@@ -34,6 +34,13 @@ button.eye:hover{background:none;color:var(--fg)}
 .vol input{flex:1;min-width:0;accent-color:var(--btn)}
 #note{display:block;text-align:right;color:var(--sub)}
 #via{color:var(--sub);font-size:.85rem;word-break:break-all;white-space:pre-line} #via:empty{display:none}
+#info{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));column-gap:1.5rem;font-size:.9rem}
+#info[hidden]{display:none}
+@media (min-width:40rem){#info{width:36rem;margin-left:calc(50% - 18rem)}}
+.irow{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0;border-bottom:1px dashed var(--line)}
+.irow>:first-child{color:var(--sub);white-space:nowrap}
+.irow>:last-child{text-align:right;min-width:0;word-break:break-all;color:inherit}
+.irow a:last-child{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -61,6 +68,7 @@ button.eye:hover{background:none;color:var(--fg)}
   <div class="vol" id="volRow"><label for="vol">音量</label><input id="vol" type="range" min="0" max="1" step="0.01" value="1"></div>
   <audio id="a"></audio>
 </div>
+<div class="card" id="info" hidden></div>
 <small id="note">AES-256-GCM</small>
 </main>
 <!-- ▲ 編集できるのはここまで。下のスクリプトは変更しないでください（変更すると、セキュリティ設定(CSP)によりブラウザが実行を拒否し、再生できなくなります。スクリプトを足しても実行されません）。 -->
@@ -73,6 +81,7 @@ const T={elapsed:"再生時間",wait:"待機中",connecting:"接続中…",deriv
  nomse:"このブラウザは非対応です（MediaSource未対応）。PCのChrome・Edge・Firefox、またはAndroidのChromeを使用してください。",
  unsup:"このブラウザでは再生できない形式です。別のブラウザ（Chrome系など）で開いてください。",full:"視聴者数の上限に達しています。",
  stoppedMsg:"停止しました",play:"再生",stop:"停止",lost:"切断されました。再接続します…",hdr:"配信側の暗号設定に対応していません。",chg:"形式が変更されました。再接続してください。",
+ iViewers:"現在の接続数",iName:"番組名",iGenre:"ジャンル",iDesc:"番組説明",iUrl:"関連URL",iBr:"ビットレート",iOrigin:"配信元URL",
  noroute:"どの接続先にも接続できません。配信の開始前か、視聴者数の上限の可能性があります。",via:"ミラー経由で受信中: ",
  insecure:"このページはhttpsで開かれているため、暗号化されていない（http / ws）ミラーには接続できません。そのミラーは使わず、次の接続先を試します。ミラーもhttps（wss）で公開してください。",unlisted:"URLで指定されたミラーは登録されていないため、使用しません。",
  askm:"登録外のミラーに接続しようとしています。\n\n{0}\n\nこのミラーの運営者には、接続元のIPアドレスが分かります（パスワードは送信されません）。\n接続しますか？"};
@@ -149,6 +158,30 @@ function showVia(on){
   e.textContent=t.join("\n");
 }
 
+const webUrl=s=>{try{return/^https?:\/\//i.test(s)&&new URL(s)?s:"";}catch{return"";}};
+function showInfo(m){ // 配信の情報（暗号化されて届く）。値はすべて文字として表示し、空の項目は出さない
+  const box=$("info");if(!box)return;
+  box.textContent="";
+  const str=v=>typeof v==="string"?v.slice(0,500):"",num=v=>Number.isInteger(v)&&v>0?v:0;
+  const row=(label,value,link)=>{
+    if(!value)return;
+    const d=document.createElement("div"),k=document.createElement("span"),v=document.createElement(link?"a":"span");
+    d.className="irow";k.textContent=label;v.textContent=value;
+    if(link){v.href=value;v.target="_blank";v.rel="noopener noreferrer";}
+    d.append(k,v);box.append(d);
+  };
+  const url=(label,v)=>{const s=str(v);row(label,s,!!webUrl(s));};
+  if(m){
+    url(T.iOrigin,webUrl(str(originPage())));
+    if(num(m.viewers))row(T.iViewers,num(m.viewers)+(num(m.max)?" / "+num(m.max):""));
+    row(T.iName,str(m.name));row(T.iGenre,str(m.genre));row(T.iDesc,str(m.desc));url(T.iUrl,m.url);
+    if(num(m.br))row(T.iBr,num(m.br)+" kbps");
+  }
+  box.hidden=!box.firstChild;
+}
+function originPage(){ // 鏡のページが「配信元URL」を表示する設定のときだけ入っている
+  try{return JSON.parse(document.querySelector('meta[name="batone-mirrors"]').content).origin||"";}catch{return"";}
+}
 async function deriveKey(h){
   const id=h.salt+"|"+h.iter+"|"+pw;
   if(key&&keyId===id)return;
@@ -418,14 +451,14 @@ async function onMsg(d){
   if(!gotConfirm){
     let r;try{r=await open(d);}catch{throw new Fatal(T.badpw);}
     if(r.seq!==0||r.data[0]!==0||dec.decode(r.data.subarray(1))!=="E2ERADIO1")throw new Fatal(T.badpw);
-    gotConfirm=true;joined=true;tried=0;retryMs=2000;showVia(true);elapsed(true);setStatus(T.nosrc,"ok");return;
+    gotConfirm=true;joined=true;tried=0;retryMs=2000;showVia(true);elapsed(true);showInfo({});setStatus(T.nosrc,"ok");return;
   }
   let r;try{r=await open(d);}catch{throw new Fatal(T.tamper,true);}
   if(r.seq<1||(expect!==null&&r.seq!==expect))throw new Fatal(T.seq,true);
   expect=r.seq+1;
   const t=r.data[0],p=r.data.subarray(1);
   if(t===1){feed(p);setStatus(T.playing,"ok");}
-  else if(t===2){try{$("title").textContent=JSON.parse(dec.decode(p)).title||"";}catch{}}
+  else if(t===2){try{const m=JSON.parse(dec.decode(p));$("title").textContent=m.title||"";showInfo(m);}catch{}}
   else if(t===3){await setMime(dec.decode(p));}
   else throw new Fatal(T.tamper,true);
 }
@@ -440,7 +473,7 @@ function closeWs(){ // 今の接続を捨てる（以後、その接続からの
 }
 function stopPlay(){
   stopped=true;closeWs();
-  resetMedia();setErr("");$("title").textContent="";notes=[];showVia(false);elapsed(false);setStatus(T.stoppedMsg);
+  resetMedia();setErr("");$("title").textContent="";showInfo(null);notes=[];showVia(false);elapsed(false);setStatus(T.stoppedMsg);
   $("retry").hidden=true;setRun(false);
 }
 function fail(e){
@@ -448,7 +481,7 @@ function fail(e){
   stopped=true;closeWs();
   // ミラー経由で不正なデータを受けた場合、次の再生は次の接続先から（誤設定のミラーから抜け出せなくならないように）
   if(cands[ci]!==originUrl&&(e.message===T.badpw||e.message===T.tamper||e.message===T.hdr))first=ci=(ci+1)%cands.length;
-  setErr(e.message);setStatus("","");showVia(false);elapsed(false);setRun(false);
+  setErr(e.message);setStatus("","");showInfo(null);showVia(false);elapsed(false);setRun(false);
   $("retry").hidden = !e.retry;
 }
 function connect(){

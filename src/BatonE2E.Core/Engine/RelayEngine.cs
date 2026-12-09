@@ -14,6 +14,7 @@ public sealed class RelayEngine : IAsyncDisposable
     private SourceListener? _source;
     private ViewerServer? _viewer;
     private UpstreamClient? _upstream;
+    private Timer? _infoTimer;
     private X509Certificate2? _cert;
 
     public EngineStats Stats { get; } = new();
@@ -86,6 +87,12 @@ public sealed class RelayEngine : IAsyncDisposable
             _source = new SourceListener(_o, Hub, Stats, _cert);
             _source.Start();
             _viewer = await ViewerServer.StartAsync(_o, Hub);
+            var hub = Hub;
+            _infoTimer = new Timer(_ =>
+            {
+                try { hub.RefreshInfo(); }
+                catch (Exception ex) { AppLog.Debug("info: " + ex.Message); }   // 定期処理の失敗で落とさない
+            }, null, 1000, 1000);
         }
         catch
         {
@@ -113,6 +120,7 @@ public sealed class RelayEngine : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_infoTimer != null) { await _infoTimer.DisposeAsync(); _infoTimer = null; }
         Hub?.KickAll("stop");
         if (_upstream != null) { await _upstream.DisposeAsync(); _upstream = null; }
         if (_viewer != null) { await _viewer.DisposeAsync(); _viewer = null; }

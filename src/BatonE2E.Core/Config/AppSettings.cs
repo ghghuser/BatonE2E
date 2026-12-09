@@ -20,6 +20,8 @@ public sealed class AppSettings
     public int MirrorNumber { get; set; } = 1;
     /// <summary>ミラーでも視聴ページを配信する（ミラーの設定。既定はオフ＝暗号文のWebSocketだけ）。ミラーの運営者が悪意を持つとページを改ざんできる。</summary>
     public bool MirrorServePage { get; set; }
+    /// <summary>ミラーの視聴ページに配信元のURLを表示する（既定はオフ。非公開の配信元が知られてしまうため）。</summary>
+    public bool MirrorShowOrigin { get; set; }
     /// <summary>登録ミラーの一覧（元の設定。1行1件の視聴ページURL。空行と # で始まる行は無視）。</summary>
     public string AllowedMirrors { get; set; } = "";
     /// <summary>ミラーの許可（元の設定）。listed=登録ミラーだけ（既定）／any=URLで指定されたミラーも確認のうえ許可。</summary>
@@ -190,6 +192,7 @@ public sealed class AppSettings
             if (!EngineOptions.IsLoopbackBind(SourceBind)) w.Add("gui.sec.extbind");
             if (MirrorPolicy == "any") w.Add("gui.sec.anymirror");
         }
+        if (IsMirror && MirrorServePage && MirrorShowOrigin) w.Add("gui.sec.showorigin");
         if (MaxConnPerClient == 0) w.Add("gui.sec.noconnlimit");
         if (RateMaxRequests == 0 || RateWindowSec == 0 || RateBanSec == 0) w.Add("gui.sec.norate");
         if (!UseProxyHeader) w.Add("gui.sec.noproxy");
@@ -427,6 +430,7 @@ public sealed class AppSettings
             UpstreamUrl = IsMirror ? UpstreamUrl : "",
             MirrorNumber = MirrorNumber,
             MirrorServePage = IsMirror && MirrorServePage,
+            MirrorShowOrigin = IsMirror && MirrorServePage && MirrorShowOrigin,
             AllowedMirrors = IsMirror ? new List<string>() : AllowedMirrorLines(),
             MirrorPolicy = !IsMirror && MirrorPolicy == "any" ? Engine.MirrorPolicy.Any : Engine.MirrorPolicy.Listed,
             MirrorFirst = !IsMirror && MirrorOrder == "mirrors",
