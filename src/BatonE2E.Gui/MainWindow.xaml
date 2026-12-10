@@ -17,6 +17,7 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*" MinHeight="90"/>
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
@@ -60,8 +61,21 @@
           <!-- 中継中の数値（タイル） -->
           <UniformGrid x:Name="ugTiles" Grid.Row="1" Columns="3" Margin="0,8,-6,-6"/>
 
+          <!-- 配信情報（小さめの字の罫線つきの表）。中身は code-behind。届いていないときは隠す -->
+          <Border x:Name="bdMainInfo" Grid.Row="2" Margin="0,8,0,0" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}"
+                  Background="{DynamicResource CardBrush}" Visibility="Collapsed">
+            <Grid x:Name="gMainInfo">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+            </Grid>
+          </Border>
+
           <!-- 視聴者の接続一覧（残りの高さをすべて使う） -->
-          <Border Grid.Row="2" Background="{DynamicResource CardBrush}" CornerRadius="6" Padding="10,8" Margin="0,8,0,0">
+          <Border Grid.Row="3" Background="{DynamicResource CardBrush}" CornerRadius="6" Padding="10,8" Margin="0,8,0,0">
             <DockPanel Grid.IsSharedSizeScope="True">
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,2">
                 <CheckBox x:Name="chkPause" DockPanel.Dock="Right" IsEnabled="False"/>
@@ -76,7 +90,7 @@
           </Border>
 
           <!-- 転送量グラフ（画面最下部）。描画は code-behind -->
-          <Border Grid.Row="3" Background="{DynamicResource CardBrush}" CornerRadius="6" Padding="12,8" Margin="0,8,0,0">
+          <Border Grid.Row="4" Background="{DynamicResource CardBrush}" CornerRadius="6" Padding="12,8" Margin="0,8,0,0">
             <Grid Height="90">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

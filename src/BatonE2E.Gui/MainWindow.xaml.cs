@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         tbBoxInfo.Text = Loc.Get("gui.box.info");
         _vInfo = new[] { "gui.lbl.progname", "gui.lbl.dj", "gui.lbl.genre", "gui.lbl.progdesc", "gui.lbl.progurl", "gui.lbl.bitrate" }
             .Select(k => AddRow(gInfo, k)).ToArray();
+        BuildMainInfo();
 
         rbLogAll.Content = Loc.Get("gui.log.all");
         rbLogWarn.Content = Loc.Get("gui.log.warn");
@@ -427,6 +428,7 @@ public partial class MainWindow : Window
             var text = values[n].Length > 0 ? values[n] : "—";
             if (_vInfo[n].Text != text) _vInfo[n].Text = text;
         }
+        ShowMainInfo(values);
         var line = song.Length > 0 ? "♪ " + song : "";
         tbSong.Text = line;
         tbSong.ToolTip = line.Length > 0 ? line : null;
