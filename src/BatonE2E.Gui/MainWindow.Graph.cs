@@ -18,7 +18,6 @@ public partial class MainWindow
     private void InitGraph()
     {
         tbGraphTitle.Text = Loc.Get("gui.graph.title");
-        tbGraphNow.ToolTip = Loc.Get("gui.graph.tip");
         _lineMid = new Line { Stroke = (Brush)FindResource("LineBrush"), StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 3, 3 } };
         _lineOut = new Polyline { Stroke = (Brush)FindResource("AccentHoverBrush"), StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round };
         _lineIn = new Polyline { Stroke = _okBrush, StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round };
@@ -54,9 +53,9 @@ public partial class MainWindow
         var t = tbGraphNow;
         t.Inlines.Clear();
         t.Inlines.Add(new System.Windows.Documents.Run("■ ") { Foreground = _okBrush });
-        t.Inlines.Add(new System.Windows.Documents.Run(Loc.Get("gui.graph.in", _meter.LastIn.ToString("0"), Bytes(_engine?.Stats.BytesIn ?? 0)) + "    "));
+        t.Inlines.Add(new System.Windows.Documents.Run(Loc.Get("gui.graph.in", _meter.LastIn.ToString("0")) + "    "));
         t.Inlines.Add(new System.Windows.Documents.Run("■ ") { Foreground = (Brush)FindResource("AccentHoverBrush") });
-        t.Inlines.Add(new System.Windows.Documents.Run(Loc.Get("gui.graph.out", _meter.LastOut.ToString("0"), Bytes(_engine?.Stats.BytesOut ?? 0))));
+        t.Inlines.Add(new System.Windows.Documents.Run(Loc.Get("gui.graph.out", _meter.LastOut.ToString("0"))));
     }
 
     private void DrawGraph()

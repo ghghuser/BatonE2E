@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
 using System.Windows.Media;
 using BatonE2E.Core;
 using BatonE2E.Core.Engine;
@@ -81,7 +80,7 @@ public partial class MainWindow
     private void UpdateConnections(RelayEngine eng)
     {
         var c = eng.Stats.Connections;
-        UpdateConnSummary(eng);
+        UpdateRejected(eng.Stats.Connections);
         var ver = c.Version;
         if (_connShown is { } s && ReferenceEquals(s.Stats, eng.Stats) && s.Version == ver) return;
         _connShown = (eng.Stats, ver);
@@ -106,21 +105,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>接続中の人数（大きく）と、最大・延べ・拒否の数。拒否があるときは内訳も黄色で出す。</summary>
-    private void UpdateConnSummary(RelayEngine eng)
+    /// <summary>拒否した接続があるときだけ、内訳を出す（件数はタイル）。</summary>
+    private void UpdateRejected(ConnectionTracker c)
     {
-        var st = eng.Stats;
-        var c = st.Connections;
-        tbViewers.Text = $"{eng.Hub?.ViewerCount ?? 0} / {eng.Options.MaxViewers}";
-        tbConnSummary.Inlines.Clear();
-        tbConnSummary.Inlines.Add(new Run(Loc.Get("gui.conn.summary", st.PeakViewers, st.TotalViewers) + "    "));
-        var rej = new Run(Loc.Get("gui.conn.rejected", c.RejectedTotal));
-        if (c.RejectedTotal > 0)
-        {
-            rej.Text += " " + Loc.Get("gui.conn.rejected.detail", c.RejectedDenied, c.RejectedRate, c.RejectedConnLimit, c.RejectedFull);
-            rej.SetResourceReference(TextElement.ForegroundProperty, "WarnBrush");
-        }
-        tbConnSummary.Inlines.Add(rej);
+        tbRejected.Text = Loc.Get("gui.conn.rejected", c.RejectedDenied, c.RejectedRate, c.RejectedConnLimit, c.RejectedFull);
+        tbRejected.Visibility = c.RejectedTotal > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>接続一覧の1行（見出しも同じ形）。列の幅をそろえ、薄い罫線を引く。</summary>
