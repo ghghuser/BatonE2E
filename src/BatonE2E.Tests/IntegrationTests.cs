@@ -139,6 +139,16 @@ internal static class IntegrationTests
         var info = StreamInfo.From(k => hd.TryGetValue(k, out var x) ? x : null);
         T.Check("配信情報: ヘッダーから読み取る",
             info is { Name: "番組A", Genre: "Pop", Url: "https://example.com/p", Bitrate: 128 } && info.Description.Length == 300);
+        // ねとらじ形式のDJ名（x-ladio-info）。ヘッダー値は1文字＝1バイトで読み込まれている
+        hd["x-ladio-info"] = "charset=sjis;dj=%82%C4%82%B7%82%C6%20DJ%2B";
+        hd["ice-name"] = "\u0094\u00D4\u0091g";   // 「番組」の Shift_JIS
+        var sj = StreamInfo.From(k => hd.TryGetValue(k, out var x) ? x : null);
+        T.Check("配信情報: DJ名（Shift_JIS）と、指定した文字コードの番組名", sj is { Dj: "てすと DJ+", Name: "番組" });
+        hd["x-ladio-info"] = "charset=utf8;dj=%E3%81%82";
+        T.Check("配信情報: DJ名（UTF-8）", StreamInfo.From(k => hd.TryGetValue(k, out var x) ? x : null).Dj == "あ");
+        hd["x-ladio-info"] = "dj=%82%A0";
+        T.Check("配信情報: 文字コード指定なしのDJ名は自動判定", StreamInfo.From(k => hd.TryGetValue(k, out var x) ? x : null).Dj == "あ");
+        T.Check("配信情報: DJ名がなければ空", info.Dj == "");
         T.Check("配信情報: http以外のURLは捨てる", StreamInfo.WebUrl("javascript:alert(1)") == "" && StreamInfo.WebUrl("ftp://a/b") == "" && StreamInfo.WebUrl("https://u:p@a/") == "");
 
         T.Check("結合: 配信情報に視聴者数が入る", v.Has(FrameType.Metadata, "\"viewers\":1"));

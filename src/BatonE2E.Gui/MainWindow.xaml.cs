@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private readonly Brush _okBrush, _errBrush, _textBrush;
 
     private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass, _vPublicUrl;
-    private readonly TextBox[] _vInfo;   // 配信情報（番組名・ジャンル・番組説明・関連URL・ビットレート。曲名はメイン画面）
+    private readonly TextBox[] _vInfo;   // 配信情報（番組名・DJ名・ジャンル・番組説明・関連URL・ビットレート。曲名はメイン画面）
 
     public MainWindow(AppSettings settings, bool settingsCorrupted)
     {
@@ -83,7 +83,7 @@ public partial class MainWindow : Window
         };
 
         tbBoxInfo.Text = Loc.Get("gui.box.info");
-        _vInfo = new[] { "gui.lbl.progname", "gui.lbl.genre", "gui.lbl.progdesc", "gui.lbl.progurl", "gui.lbl.bitrate" }
+        _vInfo = new[] { "gui.lbl.progname", "gui.lbl.dj", "gui.lbl.genre", "gui.lbl.progdesc", "gui.lbl.progurl", "gui.lbl.bitrate" }
             .Select(k => AddRow(gInfo, k)).ToArray();
 
         rbLogAll.Content = Loc.Get("gui.log.all");
@@ -421,7 +421,7 @@ public partial class MainWindow : Window
     {
         var i = st?.Info ?? StreamInfo.Empty;
         var song = st?.SongTitle ?? "";
-        var values = new[] { i.Name, i.Genre, i.Description, i.Url, i.Bitrate > 0 ? i.Bitrate + " kbps" : "" };
+        var values = new[] { i.Name, i.Dj, i.Genre, i.Description, i.Url, i.Bitrate > 0 ? i.Bitrate + " kbps" : "" };
         for (var n = 0; n < values.Length; n++)
         {
             var text = values[n].Length > 0 ? values[n] : "—";

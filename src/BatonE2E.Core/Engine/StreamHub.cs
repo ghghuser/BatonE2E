@@ -151,7 +151,7 @@ public sealed class StreamHub
             var i = _stats.Info;
             Publish(FrameType.Metadata, JsonSerializer.SerializeToUtf8Bytes(new
             {
-                title = _stats.SongTitle, name = i.Name, genre = i.Genre, desc = i.Description, url = i.Url, br = i.Bitrate,
+                title = _stats.SongTitle, name = i.Name, genre = i.Genre, desc = i.Description, url = i.Url, br = i.Bitrate, dj = i.Dj,
                 viewers = _viewers.Count, max = _max,
             }, MetaJson));
         }

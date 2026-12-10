@@ -19,6 +19,14 @@ public static class HeaderText
         catch { return null; }
     }
 
+    /// <summary>配信ソフトが文字コード（utf8 / sjis）を指定してきた場合は、その文字コードで読む。指定がなければ自動判定。</summary>
+    public static string Decode(string latin1, string charset)
+    {
+        var enc = charset switch { "utf8" => Encoding.UTF8, "sjis" => Sjis, _ => null };
+        if (enc == null || latin1.Any(ch => ch > 0xFF)) return Decode(latin1);
+        return enc.GetString(Encoding.Latin1.GetBytes(latin1));
+    }
+
     /// <summary>バイト列として UTF-8 で読めればそれ、読めなければ Shift_JIS、どちらもだめなら元の文字列。</summary>
     public static string Decode(string latin1)
     {

@@ -4,19 +4,32 @@ using System.Text;
 namespace BatonE2E.Core.Engine;
 
 /// <summary>配信ソフトが接続時に知らせてくる配信の情報（番組名など）。どれも相手が自由に書ける文字列なので、長さと内容を絞って持つ。</summary>
-public sealed record StreamInfo(string Name, string Genre, string Description, string Url, int Bitrate)
+public sealed record StreamInfo(string Name, string Genre, string Description, string Url, int Bitrate, string Dj)
 {
-    public static readonly StreamInfo Empty = new("", "", "", "", 0);
+    public static readonly StreamInfo Empty = new("", "", "", "", 0, "");
 
     /// <summary>ヘッダーから作る。Icecast2（ice-）・Shoutcast（icy-）・Icecast1（x-audiocast-）の順に探す。</summary>
     public static StreamInfo From(Func<string, string?> header)
     {
+        // ねとらじ形式の追加ヘッダー: x-ladio-info: charset=<sjis|utf8>;dj=<%表記のDJ名>
+        // charset が指定されていれば、番組名などもその文字コードで届く
+        var ladio = (header("x-ladio-info") ?? "").Split(';')
+            .Select(p => p.Split('=', 2))
+            .Where(p => p.Length == 2)
+            .GroupBy(p => p[0].Trim().ToLowerInvariant())
+            .ToDictionary(g => g.Key, g => g.First()[1].Trim());
+        var charset = ladio.GetValueOrDefault("charset", "").ToLowerInvariant();
+        var dj = Clean(HeaderText.Decode(Unescape(ladio.GetValueOrDefault("dj", "")), charset), 100);
         string Get(string name, int max) => Clean(HeaderText.Decode(
-            header("ice-" + name) ?? header("icy-" + name) ?? header("x-audiocast-" + name) ?? ""), max);
+            header("ice-" + name) ?? header("icy-" + name) ?? header("x-audiocast-" + name) ?? "", charset), max);
         var br = header("ice-bitrate") ?? header("icy-br") ?? header("x-audiocast-bitrate") ?? "";
         _ = int.TryParse(br.Split(',')[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var kbps);
-        return new StreamInfo(Get("name", 100), Get("genre", 100), Get("description", 300), WebUrl(Get("url", 300)), kbps is > 0 and < 100_000 ? kbps : 0);
+        return new StreamInfo(Get("name", 100), Get("genre", 100), Get("description", 300), WebUrl(Get("url", 300)), kbps is > 0 and < 100_000 ? kbps : 0, dj);
     }
+
+    /// <summary>%表記をバイトに戻す（結果は1文字＝1バイト）。「+」は空白にせず、そのまま残す。</summary>
+    private static string Unescape(string s) =>
+        Encoding.Latin1.GetString(System.Web.HttpUtility.UrlDecodeToBytes(s.Replace("+", "%2B"), Encoding.Latin1));
 
     /// <summary>制御文字と、文字の向きを変える記号を除き、長さを切る。</summary>
     public static string Clean(string s, int max)
