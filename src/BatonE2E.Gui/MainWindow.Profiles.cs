@@ -52,7 +52,7 @@ public partial class MainWindow
             return;
         }
         RefreshProfiles();
-        SetMsg(Loc.Get("gui.profile.saved", name) + (_engine != null ? "\n" + Loc.Get("gui.set.saved.running", DateTime.Now.ToString("HH:mm:ss")) : ""), Msg.Ok);
+        SetMsg(Loc.Get("gui.profile.saved", name), Msg.Ok);
     }
 
     /// <summary>画面に、保存済みの内容と違う中継・鏡の設定があるか。</summary>
@@ -114,7 +114,7 @@ public partial class MainWindow
         LoadUi(p);
         UpdateSecBanner();
         UpdateSourceCard();
-        if (!quiet) SetMsg(Loc.Get(_engine != null ? "gui.profile.switched.running" : "gui.profile.switched", name), Msg.Ok);
+        if (!quiet) SetMsg(Loc.Get("gui.profile.switched", name), Msg.Ok);
     }
 
     private void OnProfileDelete(object sender, RoutedEventArgs e)

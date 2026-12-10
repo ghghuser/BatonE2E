@@ -780,7 +780,6 @@ public partial class MainWindow
         UpdatePending();
     }
 
-    /// <summary>中継中に、動作中の設定と画面の内容が違う間は、「中継を開始し直すまで反映されない」ことを常に表示する。</summary>
     /// <summary>最大視聴者数は、中継中でも入力を確定した時点（Enter・欄を離れる）で反映する。</summary>
     private void ApplyMaxOnCommit(TextBox box)
     {
@@ -795,13 +794,13 @@ public partial class MainWindow
         box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Apply(); };
     }
 
+    /// <summary>中継中に、動作中の設定と画面の内容が違う間は、「中継を開始し直すまで反映されない」ことをプロファイル帯の下に表示する。</summary>
     private void UpdatePending()
     {
-        if (tbPending == null || tbPending2 == null) return;
+        if (tbPending == null) return;
         var pending = _engine != null && _running != null && !_loading && ReadUi(out _).ProfileJson() != _running.ProfileJson();
-        var text = pending ? Loc.Get("gui.pending") : "";
-        tbPending.Text = text;
-        tbPending2.Text = text;
+        tbPending.Text = pending ? Loc.Get("gui.pending") : "";
+        tbPending.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------- 操作 ----------
@@ -848,7 +847,7 @@ public partial class MainWindow
         UpdateSourceCard();
         AppLog.Folder = ns.LogToFile ? Path.Combine(AppContext.BaseDirectory, "logs") : null;
         AppLog.Info(Loc.Get("gui.set.saved.log"));
-        var msg = Loc.Get(_engine != null ? "gui.set.saved.running" : "gui.set.saved", DateTime.Now.ToString("HH:mm:ss"));
+        var msg = Loc.Get("gui.set.saved", DateTime.Now.ToString("HH:mm:ss"));
         if (langChanged) msg += "\n" + Loc.Get("gui.set.restart");
         SetMsg(msg, Msg.Ok);
         return true;

@@ -42,7 +42,6 @@
                 <TextBlock x:Name="tbSource" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                 <local:Marquee x:Name="tbSong" Margin="0,4,0,0" Visibility="Collapsed"/>
                 <TextBlock x:Name="tbProblem" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="tbPending" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="tbSecWarn" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="tbError" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
               </StackPanel>
@@ -108,6 +107,8 @@
               <Border x:Name="profileBar"/>
             </DockPanel>
           </Border>
+          <!-- 動作中の設定と画面の内容が違う間の知らせ（ここ1か所だけ） -->
+          <TextBlock x:Name="tbPending" DockPanel.Dock="Top" Margin="4,-4,4,8" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap" Visibility="Collapsed"/>
           <UniformGrid DockPanel.Dock="Top" Columns="3">
             <RadioButton x:Name="rbStatus" Style="{StaticResource TabButton}" GroupName="nav" IsChecked="True"/>
             <RadioButton x:Name="rbRelay" Style="{StaticResource TabButton}" GroupName="nav"/>
@@ -173,7 +174,6 @@
                 </ScrollViewer>
               </Grid>
               <StackPanel Grid.Row="1">
-                <TextBlock x:Name="tbPending2" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}"/>
                 <TextBlock x:Name="tbSetMsg" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
             </Grid>
