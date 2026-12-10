@@ -61,7 +61,6 @@ public partial class MainWindow : Window
         tbBoxSource.Text = Loc.Get("gui.box.source");
         tbBoxView.Text = Loc.Get("gui.box.view");
         tbBoxConn.Text = Loc.Get("gui.box.conn");
-        BuildTiles();
         tbTunnel.Text = Loc.Get("gui.hint.tunnel");
         _vSrvServer = AddRow(gSource, "gui.lbl.server");
         _vSrvPort = AddRow(gSource, "gui.lbl.port");
@@ -441,12 +440,13 @@ public partial class MainWindow : Window
             tbState.Text = Loc.Get("gui.state.stopped");
             tbState.Foreground = _textBrush;
             UpdateDot(null);
-            UpdateTiles(null);
+            UpdateRunInfo(null);
             tbSource.Text = "";
             ShowStreamInfo(null);
             tbProblem.Text = "";
             chkPause.IsEnabled = false;
             chkPause.IsChecked = false;
+            tbViewers.Text = "";
             tbConnSummary.Text = "";
             spConn.Children.Clear();
             _connShown = null;
@@ -467,40 +467,13 @@ public partial class MainWindow : Window
         tbProblem.Text = problem == null ? "" : Loc.Get("gui.problem", problem.At.ToString("HH:mm:ss"), problem.Text);
         tbState.Foreground = live ? _okBrush : _textBrush;
         UpdateDot(eng);
-        UpdateTiles(eng);
+        UpdateRunInfo(eng);
         tbSource.Text = mirror ? UpstreamText(st, eng.Options) : live ? Loc.Get("gui.src.active", st.SourceMime) : Loc.Get("gui.src.waiting");
     }
 
-    // ---------- モニター（数値のタイル） ----------
+    // ---------- 稼働時間と暗号化の確認（状態の枠の中） ----------
 
-    private enum Tile { Viewers, Uptime, In, Out, Enc, Rejected }
-
-    private readonly Dictionary<Tile, (TextBlock Value, TextBlock Sub)> _tiles = new();
     private DateTime _startedAt;
-
-    private void BuildTiles()
-    {
-        foreach (var (t, key) in new[] { (Tile.Viewers, "viewers"), (Tile.Uptime, "uptime"), (Tile.In, "in"), (Tile.Out, "out"), (Tile.Enc, "enc"), (Tile.Rejected, "rej") })
-        {
-            var cap = new TextBlock { Text = Loc.Get("gui.tile." + key) };
-            cap.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            var val = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Text = "—", HorizontalAlignment = HorizontalAlignment.Right };
-            var sub = new TextBlock { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
-            sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            cap.FontSize = 11;
-            var line = new DockPanel();
-            DockPanel.SetDock(cap, Dock.Left);
-            line.Children.Add(cap);
-            line.Children.Add(val);
-            var box = new StackPanel();
-            box.Children.Add(line);
-            box.Children.Add(sub);
-            var card = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 6, 6), Child = box };
-            card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
-            ugTiles.Children.Add(card);
-            _tiles[t] = (val, sub);
-        }
-    }
 
     private static string Bytes(long b) => b switch
     {
@@ -509,33 +482,27 @@ public partial class MainWindow : Window
         _ => $"{b / 1073741824.0:0.00} GB",
     };
 
-    private void SetTile(Tile t, string value, string sub = "", string? brushKey = null)
-    {
-        var (v, s) = _tiles[t];
-        v.Text = value;
-        s.Text = sub;
-        v.SetResourceReference(TextBlock.ForegroundProperty, brushKey ?? "TextBrush");
-    }
-
-    private void UpdateTiles(RelayEngine? eng)
+    private void UpdateRunInfo(RelayEngine? eng)
     {
         if (eng == null)
         {
-            foreach (var t in _tiles.Keys) SetTile(t, "—");
+            tbUptime.Text = "";
+            tbEnc.Text = "";
+            tbEnc.ToolTip = null;
             return;
         }
-        var st = eng.Stats;
         var up = DateTime.Now - _startedAt;
-        SetTile(Tile.Viewers, $"{eng.Hub?.ViewerCount ?? 0} / {eng.Options.MaxViewers}", Loc.Get("gui.tile.viewers.sub", st.PeakViewers, st.TotalViewers));
-        SetTile(Tile.Uptime, up.TotalHours >= 24 ? $"{(int)up.TotalDays}d {up.Hours:00}:{up.Minutes:00}:{up.Seconds:00}" : $"{(int)up.TotalHours:00}:{up.Minutes:00}:{up.Seconds:00}");
-        SetTile(Tile.In, Bytes(st.BytesIn), Loc.Get("gui.tile.in.sub", st.Frames));
-        SetTile(Tile.Out, Bytes(st.BytesOut));
-        if (eng.Options.IsMirror) SetTile(Tile.Enc, Loc.Get("gui.tile.enc.mirror"));
-        else if (st.CheckNg > 0) SetTile(Tile.Enc, Loc.Get("gui.tile.enc.ng", st.CheckNg), "", "ErrBrush");
-        else if (st.Frames == 0) SetTile(Tile.Enc, Loc.Get("gui.tile.enc.idle"));
-        else SetTile(Tile.Enc, Loc.Get("gui.tile.enc.ok"), Loc.Get("gui.tile.enc.sub", st.CheckOk), "OkBrush");
-        var rej = st.Connections.RejectedTotal;
-        SetTile(Tile.Rejected, rej.ToString(), "", rej > 0 ? "WarnBrush" : null);
+        var clock = $"{up.Hours:00}:{up.Minutes:00}:{up.Seconds:00}";
+        tbUptime.Text = Loc.Get("gui.run.uptime", up.Days > 0 ? $"{up.Days}d {clock}" : clock);
+
+        var st = eng.Stats;
+        var (state, brush) = eng.Options.IsMirror ? (Loc.Get("gui.run.enc.mirror"), "MutedBrush")
+            : st.CheckNg > 0 ? (Loc.Get("gui.run.enc.ng", st.CheckNg), "ErrBrush")
+            : st.Frames == 0 ? (Loc.Get("gui.run.enc.idle"), "MutedBrush")
+            : (Loc.Get("gui.run.enc.ok"), "OkBrush");
+        tbEnc.Text = Loc.Get("gui.run.enc", state);
+        tbEnc.ToolTip = eng.Options.IsMirror ? null : Loc.Get("gui.run.enc.tip", st.Frames, st.CheckOk);
+        tbEnc.SetResourceReference(TextBlock.ForegroundProperty, brush);
     }
 
     /// <summary>状態の枠の丸の色。灰=停止中／黄=入力待ち／緑=入力あり。</summary>
