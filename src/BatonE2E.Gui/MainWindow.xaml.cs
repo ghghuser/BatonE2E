@@ -43,9 +43,7 @@ public partial class MainWindow : Window
         _errBrush = (Brush)FindResource("ErrBrush");
         _textBrush = (Brush)FindResource("TextBrush");
         Title = AppInfo.Title;
-        // 見出しは一覧の外に固定し、幅は一覧（スクロールバーを除いた幅）にそろえる
-        FillConnRow(gConnHead, new[] { "gui.conn.col.ip", "gui.conn.col.id", "gui.conn.col.host", "gui.conn.col.agent", "gui.conn.col.time" }.Select(k => Loc.Get(k)).ToArray(), "MutedBrush", false);
-        spConn.SizeChanged += (_, e) => gConnHead.Width = e.NewSize.Width;
+        InitConnList();
         chkPause.Content = Loc.Get("gui.conn.pause");
         chkPause.ToolTip = Loc.Get("gui.tip.pause");
         chkPause.Checked += (_, _) => _engine?.SetPaused(true);
@@ -173,6 +171,8 @@ public partial class MainWindow : Window
         public double SideWidth { get; set; }
         /// <summary>右の欄のうち、ログ欄が占める高さの割合。</summary>
         public double LogRatio { get; set; }
+        /// <summary>接続一覧の列の幅（手で変えたときだけ）。</summary>
+        public double[]? ConnWidths { get; set; }
     }
 
     private static string UiStatePath => Path.Combine(AppContext.BaseDirectory, "window.json");
@@ -201,6 +201,7 @@ public partial class MainWindow : Window
                     Top = u.Top;
                 }
             }
+            RestoreConnWidths(u.ConnWidths);
             if (u.Maximized) WindowState = WindowState.Maximized;
             if (u.SideWidth >= colSide.MinWidth && u.SideWidth < 4000) colSide.Width = new GridLength(u.SideWidth);
             if (u.LogRatio > 0.05 && u.LogRatio < 0.95)
@@ -226,6 +227,7 @@ public partial class MainWindow : Window
                 Maximized = WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && _stateBeforeMin == WindowState.Maximized),
                 SideWidth = Math.Min(colSide.Width.Value, colSide.MaxWidth),
                 LogRatio = LogRatio(),
+                ConnWidths = _connWidths,
             };
             File.WriteAllText(UiStatePath, System.Text.Json.JsonSerializer.Serialize(u));
         }
@@ -541,96 +543,6 @@ public partial class MainWindow : Window
     {
         var key = eng == null ? "MutedBrush" : eng.Stats.SourceActive ? "OkBrush" : "WarnBrush";
         pillDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
-    }
-
-    // ---------- 接続一覧 ----------
-
-    private (EngineStats Stats, int Version)? _connShown;
-
-    /// <summary>接続中（上）と切断済み（下・灰色）の一覧と、拒否した接続の数。一覧は変わったときだけ作り直す。</summary>
-    private void UpdateConnections(RelayEngine eng)
-    {
-        var c = eng.Stats.Connections;
-        tbConnSummary.Text = Loc.Get("gui.conn.summary", c.Active, eng.Stats.TotalViewers, c.RejectedTotal,
-            c.RejectedDenied, c.RejectedRate, c.RejectedConnLimit, c.RejectedFull);
-        var ver = c.Version;
-        if (_connShown is { } s && ReferenceEquals(s.Stats, eng.Stats) && s.Version == ver) return;
-        _connShown = (eng.Stats, ver);
-        spConn.Children.Clear();
-        var rows = c.Snapshot();
-        if (rows.Count == 0)
-        {
-            var none = new TextBlock { Text = Loc.Get("gui.conn.none") };
-            none.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            spConn.Children.Add(none);
-            return;
-        }
-        foreach (var r in rows)
-        {
-            var g = new Grid { Background = Brushes.Transparent, ContextMenu = ConnMenu(r) };
-            var time = r.Connected
-                ? Loc.Get("gui.conn.since", r.Start.ToString("HH:mm:ss"))
-                : Loc.Get("gui.conn.range", r.Start.ToString("HH:mm:ss"), r.End!.Value.ToString("HH:mm:ss"));
-            // 切断した人は灰色
-            FillConnRow(g, new[] { r.Ip, r.ViewerId.Length > 0 ? r.ViewerId : "-", r.Host.Length > 0 ? r.Host : "-", r.Agent.Length > 0 ? r.Agent : "-", time }, r.Connected ? "TextBrush" : "MutedBrush", true);
-            spConn.Children.Add(g);
-        }
-    }
-
-    /// <summary>接続一覧の1行（見出しも同じ形）。列の幅をそろえ、薄い罫線を引く。</summary>
-    private static void FillConnRow(Grid g, string[] texts, string brush, bool tips)
-    {
-        var widths = new[]
-        {
-            new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnIp" },
-            new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnId" },
-            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
-            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
-            new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "ConnTime" },
-        };
-        foreach (var w in widths) g.ColumnDefinitions.Add(w);
-        for (var i = 0; i < texts.Length; i++)
-        {
-            var t = new TextBlock { Text = texts[i], TextTrimming = TextTrimming.CharacterEllipsis };
-            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
-            if (tips && i is 2 or 3 && texts[i] != "-") t.ToolTip = texts[i];
-            var cell = new Border { Child = t, Padding = new Thickness(6, 2, 6, 2), BorderThickness = new Thickness(0, 0, i < texts.Length - 1 ? 1 : 0, 1) };
-            cell.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
-            Grid.SetColumn(cell, i);
-            g.Children.Add(cell);
-        }
-    }
-
-    private const int KickBlockSeconds = 60;
-
-    /// <summary>接続一覧の右クリックの操作。</summary>
-    private ContextMenu ConnMenu(ConnectionInfo r)
-    {
-        var menu = new ContextMenu();
-        MenuItem Item(string key, Action act)
-        {
-            var m = new MenuItem { Header = Loc.Get(key) };
-            m.Click += (_, _) => act();
-            menu.Items.Add(m);
-            return m;
-        }
-        Item("gui.conn.kick", () => _engine?.DisconnectViewer(r.Ip, KickBlockSeconds)).IsEnabled = r.Connected;
-        Item("gui.conn.deny", () => DenyFromList(r.Ip));
-        Item("gui.conn.copyip", () => CopyText(r.Ip));
-        return menu;
-    }
-
-    private void DenyFromList(string ip)
-    {
-        if (!ConfirmDialog.Ask(this, Loc.Get("gui.conn.deny.confirm", ip), AppInfo.Title, true)) return;
-        _engine?.DenyViewer(ip);
-        // 次回も断れるように、拒否リストにも足す（残すには［保存］）。動作中の控えにも足し、「開始し直すと反映」を出さない
-        var rule = "ip:" + ip;
-        static string Add(string list, string line) => list.Length == 0 || list.EndsWith('\n') ? list + line : list + "\n" + line;
-        var now = tbDeny.Text.Replace("\r", "");
-        if (now.Split('\n').Contains(rule)) return;
-        if (_running != null) _running.DenyRules = Add(_running.DenyRules, rule);
-        tbDeny.Text = Add(now, rule).Replace("\n", "\r\n");
     }
 
     // ---------- ログ ----------

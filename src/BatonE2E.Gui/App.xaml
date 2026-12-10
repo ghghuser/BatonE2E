@@ -30,6 +30,21 @@
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
+    <!-- 一覧の見出しの境目をドラッグするつまみ（見た目は罫線のまま） -->
+    <Style x:Key="ColumnGrip" TargetType="Thumb">
+      <Setter Property="Width" Value="9"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="Margin" Value="0,0,-5,0"/>
+      <Setter Property="Cursor" Value="SizeWE"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Thumb">
+            <Border Background="Transparent"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- 右クリックのメニュー（テーマの色にそろえる） -->
     <Style TargetType="ContextMenu">
       <Setter Property="Template">
