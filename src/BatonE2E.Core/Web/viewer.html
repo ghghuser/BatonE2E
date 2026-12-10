@@ -6,11 +6,12 @@
 <meta name="batone-mirrors" content="{{MIRRORS}}">
 <title>{{TITLE}}</title>
 <style>
-:root{--bg:#fff;--fg:#1b1b1b;--sub:#666;--card:#f3f4f6;--line:#d0d4da;--btn:#2b2f36;--btnh:#3a4049;--btnfg:#fff;--warn:#a16207;--err:#b91c1c}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8e8e8;--sub:#9aa0a6;--card:#1d2127;--line:#343a42;--btn:#3a3f47;--btnh:#4b515b;--btnfg:#f1f1f1;--warn:#facc15;--err:#f87171}}
+:root{--bg:#fff;--fg:#1b1b1b;--sub:#666;--card:#f3f4f6;--line:#d0d4da;--btn:#2b2f36;--btnh:#3a4049;--btnfg:#fff;--warn:#a16207;--err:#b91c1c;--dot:rgba(0,0,0,.045);--songbg:#dff1fa;--songfg:#0a5778}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8e8e8;--sub:#9aa0a6;--card:#1d2127;--line:#343a42;--btn:#3a3f47;--btnh:#4b515b;--btnfg:#f1f1f1;--warn:#facc15;--err:#f87171;--dot:rgba(255,255,255,.035);--songbg:#123544;--songfg:#9fe2ff}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
-main{max-width:20rem;margin:0 auto;padding:1.5rem 1rem}
+body{margin:0;min-height:100vh;color:var(--fg);background-color:var(--bg);
+ background-image:radial-gradient(var(--dot) 1px,transparent 1.5px),radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:12px 12px;background-position:0 0,6px 6px;font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+main{max-width:26rem;margin:0 auto;padding:1.5rem 1rem}
 h1{font-size:1.25rem;margin:0 0 1rem;text-align:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem;margin-bottom:.75rem}
 label{display:block;font-size:.9rem;color:var(--sub);margin-bottom:.25rem}
@@ -26,18 +27,22 @@ button.eye:hover{background:none;color:var(--fg)}
 .eye svg[hidden]{display:none}
 #status{color:var(--sub)} #status.ok{color:var(--fg)} #status.warn{color:var(--warn)}
 #err{color:var(--err);font-weight:600} #err:empty{display:none}
-#title{font-weight:600;word-break:break-all}
-#elapsed{color:var(--sub);font-variant-numeric:tabular-nums} #elapsed:empty{display:none}
+#title{font-weight:600;background:var(--songbg);color:var(--songfg);border-radius:.4rem;padding:.35rem .6rem;margin:.4rem 0}
+#title:empty{display:none}
+#title .clip{display:block;overflow:hidden;white-space:nowrap}
+#title .run{display:inline-block}
+@media (prefers-reduced-motion:reduce){#title .clip{white-space:normal;word-break:break-all}}
+.stats{display:flex;flex-wrap:wrap;column-gap:1.25rem;color:var(--sub);font-variant-numeric:tabular-nums}
 .vol{display:flex;align-items:center;gap:.6rem;margin-top:.75rem}
 .vol[hidden]{display:none}
 .vol label{margin:0}
 .vol input{flex:1;min-width:0;accent-color:var(--btn)}
 #note{display:block;text-align:right;color:var(--sub)}
 #via{color:var(--sub);font-size:.85rem;word-break:break-all;white-space:pre-line} #via:empty{display:none}
-#info{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));column-gap:1.5rem;font-size:.9rem}
+#info{font-size:.9rem}
 #info[hidden]{display:none}
-@media (min-width:40rem){#info{width:36rem;margin-left:calc(50% - 18rem)}}
 .irow{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0;border-bottom:1px dashed var(--line)}
+.irow:last-child{border-bottom:0}
 .irow>:first-child{color:var(--sub);white-space:nowrap}
 .irow>:last-child{text-align:right;min-width:0;word-break:break-all;color:inherit}
 .irow a:last-child{text-decoration:underline}
@@ -61,7 +66,7 @@ button.eye:hover{background:none;color:var(--fg)}
 <div class="card">
   <div id="status">待機中</div>
   <div id="title"></div>
-  <div id="elapsed"></div>
+  <div class="stats"><span id="elapsed"></span><span id="count"></span></div>
   <div id="via"></div>
   <div id="err" role="alert"></div>
   <button id="retry" hidden>再接続</button>
@@ -81,7 +86,7 @@ const T={elapsed:"再生時間",wait:"待機中",connecting:"接続中…",deriv
  nomse:"このブラウザは非対応です（MediaSource未対応）。PCのChrome・Edge・Firefox、またはAndroidのChromeを使用してください。",
  unsup:"このブラウザでは再生できない形式です。別のブラウザ（Chrome系など）で開いてください。",full:"視聴者数の上限に達しています。",
  stoppedMsg:"停止しました",play:"再生",stop:"停止",lost:"切断されました。再接続します…",hdr:"配信側の暗号設定に対応していません。",chg:"形式が変更されました。再接続してください。",
- iViewers:"現在の接続数",iName:"番組名",iDj:"DJ名",iGenre:"ジャンル",iDesc:"番組説明",iUrl:"関連URL",iBr:"ビットレート",iOrigin:"配信元URL",
+ iViewers:"現在の接続数",iName:"番組名",iDj:"DJ名",iGenre:"ジャンル",iDesc:"番組説明",iUrl:"関連URL",iOrigin:"配信元URL",
  noroute:"どの接続先にも接続できません。配信の開始前か、視聴者数の上限の可能性があります。",via:"ミラー経由で受信中: ",
  insecure:"このページはhttpsで開かれているため、暗号化されていない（http / ws）ミラーには接続できません。そのミラーは使わず、次の接続先を試します。ミラーもhttps（wss）で公開してください。",unlisted:"URLで指定されたミラーは登録されていないため、使用しません。",
  askm:"登録外のミラーに接続しようとしています。\n\n{0}\n\nこのミラーの運営者には、接続元のIPアドレスが分かります（パスワードは送信されません）。\n接続しますか？"};
@@ -172,13 +177,32 @@ function showInfo(m){ // 配信の情報（暗号化されて届く）。値は�
   };
   const url=(label,v)=>{const s=str(v);row(label,s,!!webUrl(s));};
   if(m){
-    url(T.iOrigin,webUrl(str(originPage())));
-    if(num(m.viewers))row(T.iViewers,num(m.viewers)+(num(m.max)?" / "+num(m.max):""));
     row(T.iName,str(m.name));row(T.iDj,str(m.dj));row(T.iGenre,str(m.genre));row(T.iDesc,str(m.desc));url(T.iUrl,m.url);
-    if(num(m.br))row(T.iBr,num(m.br)+" kbps");
+    url(T.iOrigin,webUrl(str(originPage())));
   }
   box.hidden=!box.firstChild;
+  const c=$("count");   // 接続数は再生時間の右に出す
+  if(c)c.textContent=m&&num(m.viewers)?T.iViewers+" "+num(m.viewers)+(num(m.max)?" / "+num(m.max):""):"";
 }
+let song="";
+function setTitle(t){ // 曲名。同じ曲名が届き直しても、流れは最初に戻さない
+  t=typeof t==="string"?t.slice(0,500):"";
+  if(t===song)return;
+  song=t;showTitle();
+}
+function showTitle(){ // 幅に収まらないときだけ、右から左へ繰り返し流す（末尾が左へ消えたら、先頭が右から出る）
+  const e=$("title");if(!e)return;
+  e.textContent="";
+  if(!song)return;
+  const clip=document.createElement("span"),run=document.createElement("span");
+  clip.className="clip";run.className="run";run.textContent=song;clip.title=song;clip.append(run);e.append(clip);
+  const w=clip.clientWidth,len=run.offsetWidth;
+  if(!w||len<=w||!run.animate||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const speed=40;   // 1秒あたりのピクセル数。開始をずらして、最初は先頭が左端にある状態から始める
+  run.animate([{transform:"translateX("+w+"px)"},{transform:"translateX("+-len+"px)"}],{duration:(w+len)/speed*1000,delay:-w/speed*1000,iterations:Infinity});
+}
+let widthWas=innerWidth;
+addEventListener("resize",()=>{if(innerWidth!==widthWas){widthWas=innerWidth;showTitle();}});
 function originPage(){ // 鏡のページが「配信元URL」を表示する設定のときだけ入っている
   try{return JSON.parse(document.querySelector('meta[name="batone-mirrors"]').content).origin||"";}catch{return"";}
 }
@@ -465,7 +489,7 @@ async function onMsg(d){
   expect=r.seq+1;
   const t=r.data[0],p=r.data.subarray(1);
   if(t===1){feed(p);setStatus(T.playing,"ok");}
-  else if(t===2){try{const m=JSON.parse(dec.decode(p));$("title").textContent=m.title||"";showInfo(m);}catch{}}
+  else if(t===2){try{const m=JSON.parse(dec.decode(p));setTitle(m.title);showInfo(m);}catch{}}
   else if(t===3){await setMime(dec.decode(p));}
   else throw new Fatal(T.tamper,true);
 }
@@ -480,7 +504,7 @@ function closeWs(){ // 今の接続を捨てる（以後、その接続からの
 }
 function stopPlay(){
   stopped=true;closeWs();
-  resetMedia();setErr("");$("title").textContent="";showInfo(null);notes=[];showVia(false);elapsed(false);setStatus(T.stoppedMsg);
+  resetMedia();setErr("");setTitle("");showInfo(null);notes=[];showVia(false);elapsed(false);setStatus(T.stoppedMsg);
   $("retry").hidden=true;setRun(false);
 }
 function fail(e){
