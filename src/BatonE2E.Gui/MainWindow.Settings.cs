@@ -541,6 +541,7 @@ public partial class MainWindow
         tbMount.Text = s.Mount;
         tbPageTitle.Text = s.PageTitle;
         _vPublicUrl.Text = s.PublicUrl;
+        LoadInfoCard(s);
         tbMaxViewers.Text = s.MaxViewers.ToString();
         tbSrcPass.Text = s.SourcePassword;
         tbViewPass.Text = s.ViewPassword;
@@ -607,6 +608,8 @@ public partial class MainWindow
             Mount = tbMount.Text,
             PageTitle = tbPageTitle.Text,
             PublicUrl = _vPublicUrl.Text.Trim(),
+            Note = _vNote.Text,
+            HiddenInfo = HiddenFromUi(),
             MaxViewers = Num(tbMaxViewers, "MaxViewers", "gui.set.maxviewers", 1, 1000),
             SourcePassword = tbSrcPass.Text,
             ViewPassword = tbViewPass.Text,
@@ -798,7 +801,14 @@ public partial class MainWindow
     private void UpdatePending()
     {
         if (tbPending == null) return;
-        var pending = _engine != null && _running != null && !_loading && ReadUi(out _).ProfileJson() != _running.ProfileJson();
+        var pending = false;
+        if (_engine != null && _running != null && !_loading)
+        {
+            var screen = ReadUi(out _);
+            screen.Note = _running.Note;   // 備考は［反映］で送るので、「開始し直すまで反映されない」には数えない
+            pending = screen.ProfileJson() != _running.ProfileJson();
+        }
+        UpdateNoteButton();
         tbPending.Text = pending ? Loc.Get("gui.pending") : "";
         tbPending.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
     }

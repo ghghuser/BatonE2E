@@ -178,6 +178,7 @@
                             <ColumnDefinition Width="Auto" SharedSizeGroup="StatusLabel"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                           </Grid.ColumnDefinitions>
                         </Grid>
                       </StackPanel>

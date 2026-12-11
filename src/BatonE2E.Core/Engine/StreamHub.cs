@@ -31,6 +31,8 @@ public sealed class StreamHub
     private readonly List<ViewerConnection> _viewers = new();
     private string _mime = "audio/mpeg";
     private volatile bool _infoDirty;
+    private string _note = "";
+    private string[] _hidden = Array.Empty<string>();
     private long _infoAt;
     /// <summary>配信情報を送り直す間隔。連番があるので古いフレームは再送できず、途中から来た人（鏡の先を含む）にはこれで届く。</summary>
     public const long InfoEveryMs = 5000;
@@ -128,6 +130,17 @@ public sealed class StreamHub
         SendInfo();
     }
 
+    /// <summary>備考と、視聴ページに載せない項目。中継中でも変えられる。</summary>
+    public void SetPageInfo(string? note, string? hidden)
+    {
+        lock (_lock)
+        {
+            _note = StreamInfo.Clean(note ?? "", StreamInfo.MaxNote);
+            _hidden = StreamInfo.NormalizeHidden(hidden).Split(',');
+        }
+        InfoChanged();
+    }
+
     /// <summary>配信情報が変わった。次の <see cref="RefreshInfo"/> で送る。</summary>
     public void InfoChanged() => _infoDirty = true;
 
@@ -149,9 +162,13 @@ public sealed class StreamHub
             _infoDirty = false;
             Interlocked.Exchange(ref _infoAt, Environment.TickCount64);
             var i = _stats.Info;
+            // 載せない項目は、隠すのではなく送らない
+            string Shown(string item, string value) => _hidden.Contains(item) ? "" : value;
             Publish(FrameType.Metadata, JsonSerializer.SerializeToUtf8Bytes(new
             {
-                title = _stats.SongTitle, name = i.Name, genre = i.Genre, desc = i.Description, url = i.Url, br = i.Bitrate, dj = i.Dj,
+                title = _stats.SongTitle, name = Shown("name", i.Name), genre = Shown("genre", i.Genre), desc = Shown("desc", i.Description),
+                url = Shown("url", i.Url), br = i.Bitrate, dj = Shown("dj", i.Dj),
+                note = Shown("note", _stats.SourceActive ? _note : ""),
                 viewers = _viewers.Count, max = _max,
             }, MetaJson));
         }

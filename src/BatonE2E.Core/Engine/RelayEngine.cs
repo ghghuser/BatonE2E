@@ -30,6 +30,14 @@ public sealed class RelayEngine : IAsyncDisposable
         AppLog.Info(Loc.Get("log.viewer.max", max));
     }
 
+    /// <summary>中継中に、視聴ページの備考と、載せない項目を変える。</summary>
+    public void SetPageInfo(string note, string hidden)
+    {
+        _o.Note = note;
+        _o.HiddenInfo = hidden;
+        Hub?.SetPageInfo(note, hidden);
+    }
+
     /// <summary>新しい視聴者の受け付けを一時停止・再開する。</summary>
     public void SetPaused(bool paused)
     {
@@ -83,6 +91,7 @@ public sealed class RelayEngine : IAsyncDisposable
             _enc = FrameEncryptor.Create(_o.ViewPassword, _o.Iterations);
             _monitor = FrameDecryptor.Create(_o.ViewPassword, _enc.Header);
             Hub = new StreamHub(_enc, _monitor, _o.MaxViewers, Stats);
+            Hub.SetPageInfo(_o.Note, _o.HiddenInfo);
             if (_o.SourceTls != SourceTlsMode.Off) LoadCertificate();
             _source = new SourceListener(_o, Hub, Stats, _cert);
             _source.Start();

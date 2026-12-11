@@ -58,6 +58,10 @@ public sealed class EngineOptions
     public MirrorPolicy MirrorPolicy { get; set; } = MirrorPolicy.Listed;
     /// <summary>元: 視聴ページが登録ミラーへ先に接続する（既定はfalse＝元が先で、満員・不通ならミラー）。</summary>
     public bool MirrorFirst { get; set; }
+    /// <summary>視聴ページに載せる備考。</summary>
+    public string Note { get; set; } = "";
+    /// <summary>視聴ページに載せない項目（<see cref="StreamInfo.PageItems"/> の名前をカンマ区切り）。</summary>
+    public string HiddenInfo { get; set; } = "";
     /// <summary>ミラーが上流へ再接続するときの最初の待ち時間（以後は倍々、最大60秒）。</summary>
     public int UpstreamRetryMs { get; set; } = 2000;
 

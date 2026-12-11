@@ -315,8 +315,10 @@ internal sealed partial class SourceListener : IAsyncDisposable
                 _active = null;
                 _st.Info = StreamInfo.Empty;
                 _st.SongTitle = "";
-                _hub.SendInfo();   // 視聴ページの表示も消す
-                if (_st.SourceActive) { _st.SourceActive = false; _st.RaiseSourceChanged(false); }
+                var wasActive = _st.SourceActive;
+                _st.SourceActive = false;
+                _hub.SendInfo();   // 視聴ページの表示も消す（備考も、送信元がなければ送らない）
+                if (wasActive) _st.RaiseSourceChanged(false);
             }
         }
         s.Dispose();

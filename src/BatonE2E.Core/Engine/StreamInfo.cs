@@ -8,6 +8,17 @@ public sealed record StreamInfo(string Name, string Genre, string Description, s
 {
     public static readonly StreamInfo Empty = new("", "", "", "", 0, "");
 
+    /// <summary>視聴ページに載せるかを個別に選べる項目（配信情報の送信データの名前。note は利用者が書く備考）。</summary>
+    public static readonly IReadOnlyList<string> PageItems = new[] { "name", "dj", "genre", "desc", "url", "note" };
+    public const int MaxNote = 200;
+
+    /// <summary>「載せない項目」の指定（カンマ区切り）を、知っている項目だけの形にそろえる。</summary>
+    public static string NormalizeHidden(string? hidden)
+    {
+        var set = (hidden ?? "").Split(',').Select(x => x.Trim()).ToHashSet();
+        return string.Join(",", PageItems.Where(set.Contains));
+    }
+
     /// <summary>ヘッダーから作る。Icecast2（ice-）・Shoutcast（icy-）・Icecast1（x-audiocast-）の順に探す。</summary>
     public static StreamInfo From(Func<string, string?> header)
     {

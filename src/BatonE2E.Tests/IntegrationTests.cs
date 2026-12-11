@@ -153,6 +153,21 @@ internal static class IntegrationTests
 
         T.Check("結合: 配信情報に視聴者数が入る", v.Has(FrameType.Metadata, "\"viewers\":1"));
 
+        // 備考と、視聴ページに載せない項目（載せない項目は送らない）
+        T.Check("配信情報: 載せない項目の指定をそろえる", StreamInfo.NormalizeHidden(" url,x, name ,url") == "name,url");
+        using (var live = new TcpClient())
+        {
+            await live.ConnectAsync("127.0.0.1", o.SourcePort);
+            await live.GetStream().WriteAsync(Encoding.Latin1.GetBytes($"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/mpeg\r\nice-name: shownname\r\nice-genre: hiddengenre\r\n\r\n"));
+            await WaitAsync(() => eng.Stats.Info.Name == "shownname");
+            eng.SetPageInfo("備考テスト", "genre");
+            await WaitAsync(() => v.Has(FrameType.Metadata, "備考テスト"));
+            string sent;
+            lock (v.Gate) sent = v.Frames.Where(f => f.type == FrameType.Metadata).Select(f => Encoding.UTF8.GetString(f.data)).LastOrDefault(x => x.Contains("備考テスト")) ?? "";
+            T.Check("結合: 備考が届き、載せない項目は送られない", sent.Contains("shownname") && !sent.Contains("hiddengenre"));
+        }
+        eng.SetPageInfo("", "");
+
         // AAC+ の別名は audio/aac として扱う
         await SendAsync(o.SourcePort, $"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/aacp\r\n\r\n", Array.Empty<byte>());
         await WaitAsync(() => eng.Stats.SourceMime == "audio/aac");

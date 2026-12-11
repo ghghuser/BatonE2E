@@ -36,6 +36,10 @@ public sealed class AppSettings
     public string ViewPath { get; set; } = "/";
     /// <summary>視聴者に知らせる公開URL（利用者が手で入れる控え。中継の動きには使わない）。</summary>
     public string PublicUrl { get; set; } = "";
+    /// <summary>視聴ページに載せる備考（利用者が書く一言）。</summary>
+    public string Note { get; set; } = "";
+    /// <summary>視聴ページに載せない項目（カンマ区切り。空なら全部載せる）。</summary>
+    public string HiddenInfo { get; set; } = "";
     public string Mount { get; set; } = "/stream";
     /// <summary>空なら起動ごとに自動生成。</summary>
     public string SourcePassword { get; set; } = "";
@@ -117,6 +121,8 @@ public sealed class AppSettings
         ViewPath = EngineOptions.NormalizeViewPath(ViewPath);
         PublicUrl = (PublicUrl ?? "").Trim();
         if (PublicUrl.Length > 500) PublicUrl = PublicUrl[..500];
+        Note = StreamInfo.Clean(Note ?? "", StreamInfo.MaxNote);
+        HiddenInfo = StreamInfo.NormalizeHidden(HiddenInfo);
         MaxViewers = Math.Clamp(MaxViewers, 1, 1000);
         var t = (SourceTls ?? "").ToLowerInvariant();
         SourceTls = t is "auto" or "off" or "on" ? t : "auto";
@@ -424,6 +430,8 @@ public sealed class AppSettings
             },
             MaxViewers = MaxViewers,
             PageTitle = PageTitle,
+            Note = Note,
+            HiddenInfo = HiddenInfo,
             AcceptAnySourceUser = AcceptAnySourceUser,
             KeepFirstSource = KeepFirstSource,
             SourceTls = Enum.Parse<SourceTlsMode>(SourceTls, true),

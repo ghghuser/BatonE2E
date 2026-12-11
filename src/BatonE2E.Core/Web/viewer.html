@@ -87,7 +87,7 @@ const T={elapsed:"再生時間",wait:"待機中",connecting:"接続中…",deriv
  nomse:"このブラウザは非対応です（MediaSource未対応）。PCのChrome・Edge・Firefox、またはAndroidのChromeを使用してください。",
  unsup:"このブラウザでは再生できない形式です。別のブラウザ（Chrome系など）で開いてください。",full:"視聴者数の上限に達しています。",
  stoppedMsg:"停止しました",play:"再生",stop:"停止",lost:"切断されました。再接続します…",hdr:"配信側の暗号設定に対応していません。",chg:"形式が変更されました。再接続してください。",
- iViewers:"現在の接続数",iName:"番組名",iDj:"DJ名",iGenre:"ジャンル",iDesc:"番組説明",iUrl:"関連URL",iOrigin:"配信元URL",
+ iViewers:"現在の接続数",iName:"番組名",iDj:"DJ名",iGenre:"ジャンル",iDesc:"番組説明",iUrl:"関連URL",iNote:"備考",iOrigin:"配信元URL",
  noroute:"どの接続先にも接続できません。配信の開始前か、視聴者数の上限の可能性があります。",via:"ミラー経由で受信中: ",
  insecure:"このページはhttpsで開かれているため、暗号化されていない（http / ws）ミラーには接続できません。そのミラーは使わず、次の接続先を試します。ミラーもhttps（wss）で公開してください。",unlisted:"URLで指定されたミラーは登録されていないため、使用しません。",
  askm:"登録外のミラーに接続しようとしています。\n\n{0}\n\nこのミラーの運営者には、接続元のIPアドレスが分かります（パスワードは送信されません）。\n接続しますか？"};
@@ -174,7 +174,7 @@ function showInfo(m){ // 配信の情報（暗号化されて届く）。値は�
   };
   const url=(label,v)=>{const s=str(v);row(label,s,!!webUrl(s));};
   if(m){
-    row(T.iName,str(m.name));row(T.iDj,str(m.dj));row(T.iGenre,str(m.genre));row(T.iDesc,str(m.desc));url(T.iUrl,m.url);
+    row(T.iName,str(m.name));row(T.iDj,str(m.dj));row(T.iGenre,str(m.genre));row(T.iDesc,str(m.desc));url(T.iUrl,m.url);row(T.iNote,str(m.note));
     url(T.iOrigin,webUrl(str(originPage())));
   }
   const sig=JSON.stringify(rows);

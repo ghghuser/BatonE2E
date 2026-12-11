@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private readonly Brush _okBrush, _errBrush, _textBrush;
 
     private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass, _vPublicUrl;
-    private readonly TextBox[] _vInfo;   // 配信情報（番組名・DJ名・ジャンル・番組説明・関連URL・ビットレート。曲名はメイン画面）
+    private TextBox[] _vInfo = Array.Empty<TextBox>();   // 配信情報（番組名・DJ名・ジャンル・番組説明・関連URL・ビットレート。曲名はメイン画面）
 
     public MainWindow(AppSettings settings, bool settingsCorrupted)
     {
@@ -83,8 +83,7 @@ public partial class MainWindow : Window
         };
 
         tbBoxInfo.Text = Loc.Get("gui.box.info");
-        _vInfo = new[] { "gui.lbl.progname", "gui.lbl.dj", "gui.lbl.genre", "gui.lbl.progdesc", "gui.lbl.progurl", "gui.lbl.bitrate" }
-            .Select(k => AddRow(gInfo, k)).ToArray();
+        BuildInfoCard();
         BuildMainInfo();
 
         rbLogAll.Content = Loc.Get("gui.log.all");
@@ -428,7 +427,7 @@ public partial class MainWindow : Window
             var text = values[n].Length > 0 ? values[n] : "—";
             if (_vInfo[n].Text != text) _vInfo[n].Text = text;
         }
-        ShowMainInfo(values);
+        ShowMainInfo(values, st?.SourceActive == true ? _engine?.Options.Note ?? "" : "");
         var line = song.Length > 0 ? "♪ " + song : "";
         tbSong.Text = line;
         tbSong.ToolTip = line.Length > 0 ? line : null;
