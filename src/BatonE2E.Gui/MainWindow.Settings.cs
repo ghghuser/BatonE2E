@@ -116,6 +116,9 @@ public partial class MainWindow
         btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
         Row("gui.set.viewpass", HPanel(tbViewPass, btnGenView), "gui.tip.viewpass", "ViewPassword", AppSettings.MinViewPasswordLength, AppSettings.RecommendedViewPasswordLength);
         Warn("gui.sec.weakview");
+        btnTemplate = new Button { Content = Loc.Get("gui.set.template"), Padding = new Thickness(10, 2, 10, 2) };
+        btnTemplate.Click += OnTemplate;
+        Row("", btnTemplate, "gui.tip.template");
 
         Group("gui.grp.access");
         tbConnLimit = Txt(100);
@@ -240,9 +243,6 @@ public partial class MainWindow
         tbSrcOffSound = SoundRow("gui.set.srcoffsound", "SourceOffSound");
 
         Group("gui.grp.files");
-        btnTemplate = new Button { Content = Loc.Get("gui.set.template"), Padding = new Thickness(10, 2, 10, 2) };
-        btnTemplate.Click += OnTemplate;
-        Row("", btnTemplate, "gui.tip.template");
         btnOpenFolder = new Button { Content = Loc.Get("gui.set.openfolder"), Padding = new Thickness(10, 2, 10, 2) };
         btnOpenFolder.Click += (_, _) =>
         {
