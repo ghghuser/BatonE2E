@@ -41,12 +41,16 @@ button.eye:hover{background:none;color:var(--fg)}
 .vol input{flex:1;min-width:0;accent-color:var(--btn)}
 #note{display:block;text-align:right;color:var(--sub)}
 #via{color:var(--sub);font-size:.85rem;word-break:break-all;white-space:pre-line} #via:empty{display:none}
-#info{font-size:.9rem}
+#info{font-size:.9rem;display:grid;grid-template-columns:6.5em minmax(max-content,1fr);column-gap:.75rem;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#info::-webkit-scrollbar{height:6px}
+#info::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+#info::-webkit-scrollbar-track{background:transparent}
 #info[hidden]{display:none}
-.irow{display:flex;gap:.75rem;padding:.2rem 0;border-bottom:1px dashed var(--line)}
-.irow:last-child{border-bottom:0}
-.irow>:first-child{flex:0 0 6.5em;color:var(--sub);white-space:nowrap}
-.irow>:last-child{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;color:inherit}
+.irow{display:contents}
+.irow>*{padding:.2rem 0;border-bottom:1px dashed var(--line);white-space:nowrap}
+.irow:last-child>*{border-bottom:0}
+.irow>:first-child{color:var(--sub);text-align:center}
+.irow>:last-child{color:inherit}
 .irow a:last-child{text-decoration:underline}
 </style>
 </head>
