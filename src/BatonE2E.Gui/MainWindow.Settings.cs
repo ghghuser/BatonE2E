@@ -18,7 +18,7 @@ public partial class MainWindow
 {
     private enum Msg { Muted, Ok, Err, Warn }
 
-    private TextBox tbSrcBind = null!, tbSrcPort = null!, tbViewPort = null!, tbViewPath = null!, tbMount = null!, tbPageTitle = null!,
+    private TextBox tbSrcBind = null!, tbSrcPort = null!, tbViewPort = null!, tbViewPath = null!, tbPublicDomain = null!, tbMount = null!, tbPageTitle = null!,
         tbMaxViewers = null!, tbSrcPass = null!, tbViewPass = null!, tbConnLimit = null!, tbRateWin = null!, tbRateMax = null!,
         tbRateBan = null!, tbDeny = null!;
     private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
@@ -104,6 +104,8 @@ public partial class MainWindow
         Group("gui.grp.view");
         tbViewPort = Txt(100);
         Row("gui.set.viewport", tbViewPort, "gui.tip.viewport", "ViewPort");
+        tbPublicDomain = Txt(280);
+        Row("gui.set.publicdomain", tbPublicDomain, "gui.tip.publicdomain", "PublicUrl");
         tbViewPath = Txt(280);
         Row("gui.set.viewpath", tbViewPath, "gui.tip.viewpath", "ViewPath");
         tbPageTitle = Txt(240);
@@ -541,7 +543,7 @@ public partial class MainWindow
         tbMount.Text = s.Mount;
         tbPageTitle.Text = s.PageTitle;
         ShowTitleColor(s.TitleColor);
-        _vPublicUrl.Text = s.PublicUrl;
+        tbPublicDomain.Text = s.PublicUrl;
         LoadInfoCard(s);
         tbMaxViewers.Text = s.MaxViewers.ToString();
         tbSrcPass.Text = s.SourcePassword;
@@ -609,7 +611,7 @@ public partial class MainWindow
             Mount = tbMount.Text,
             PageTitle = tbPageTitle.Text,
             TitleColor = _titleColor,
-            PublicUrl = _vPublicUrl.Text.Trim(),
+            PublicUrl = tbPublicDomain.Text.Trim(),
             Note = _vNote.Text,
             HiddenInfo = HiddenFromUi(),
             MaxViewers = Num(tbMaxViewers, "MaxViewers", "gui.set.maxviewers", 1, 1000),
@@ -662,12 +664,22 @@ public partial class MainWindow
         var ns = ReadUi(out var issue);
         if (issue == null) UpdateWarns(ns);   // 数値を入力している途中は、前の表示のまま
         ApplyGlobals(ns);
+        _vPublicUrl.Text = PublicUrlOf(ns);
         var dirty = ns.ProfileJson() != _set.ProfileJson() || BoxName() != _curProfile;   // 入力欄に新しい名前を書いた状態も「未保存」
         tbDirty.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
         tbProfileLabel.SetResourceReference(TextBlock.ForegroundProperty, dirty ? "WarnBrush" : "AccentHoverBrush");
         UpdatePending();
         _draftTimer.Stop();
         _draftTimer.Start();
+    }
+
+    /// <summary>視聴者に知らせる公開URL（ドメイン＋視聴URLパス）。ドメインが正しいURLでなければ空。</summary>
+    private static string PublicUrlOf(AppSettings s)
+    {
+        if (!Uri.TryCreate(s.PublicUrl.Trim(), UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps)) return "";
+        if (s.IsMirror && !s.MirrorServePage) return "";   // 鏡は視聴ページを配信しない設定のとき、視聴URLがない
+        var path = s.IsMirror ? MirrorUrl.MirrorViewPath(s.UpstreamUrl, s.MirrorNumber) : s.ViewPath;
+        return u.GetLeftPart(UriPartial.Authority) + path;
     }
 
     private static bool IsBadSound(string path) =>

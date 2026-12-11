@@ -75,15 +75,9 @@ public partial class MainWindow : Window
         _vSrvFp = AddRow(gSource, "gui.lbl.fp");
         _vViewUrl = AddRow(gSource, "gui.lbl.viewurl");
         _vViewPass = AddRow(gView, "gui.lbl.viewpass");
-        // 公開URLは自分で入力する（トンネルのURLはアプリから分からないため）。プロファイルに含める
+        // 公開URLは、本流タブの「公開URLのドメイン」と視聴URLパスから自動で作る（トンネルのドメインはアプリから分からないため、ドメインは手で入れる）
         _vPublicUrl = AddRow(gView, "gui.lbl.publicurl");
-        _vPublicUrl.IsReadOnly = false;
         _vPublicUrl.ToolTip = Loc.Get("gui.tip.publicurl");
-        _vPublicUrl.TextChanged += (_, _) =>
-        {
-            if (_running != null) _running.PublicUrl = _vPublicUrl.Text.Trim();
-            UpdateDirty();
-        };
 
         BuildInfoCard();
         BuildMainInfo();
