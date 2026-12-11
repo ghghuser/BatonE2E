@@ -65,29 +65,38 @@ public partial class MainWindow
             Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = (Brush)FindResource("PanelBrush"),
             FontFamily = (FontFamily)FindResource("UiFont"), FontSize = 13,
         };
-        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
+        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16), MinWidth = 260 };
         var items = new (string Item, string Label)[]
         {
             ("name", "gui.lbl.progname"), ("dj", "gui.lbl.dj"), ("genre", "gui.lbl.genre"),
             ("desc", "gui.lbl.progdesc"), ("url", "gui.lbl.progurl"), ("note", "gui.lbl.note"),
         };
+        // 項目名を左、スイッチを右に並べる。［決定］を押すまで反映しない
+        var boxes = new Dictionary<string, CheckBox>();
         foreach (var (item, label) in items)
         {
-            var c = new CheckBox { Content = Loc.Get(label), IsChecked = !_hiddenInfo.Contains(item), Margin = new Thickness(0, 3, 0, 3) };
-            void Changed()
-            {
-                var set = _hiddenInfo.Where(x => x != item).ToList();
-                if (c.IsChecked != true) set.Add(item);
-                _hiddenInfo = StreamInfo.NormalizeHidden(string.Join(",", set)).Split(',', StringSplitOptions.RemoveEmptyEntries);
-                OnPageChanged();
-            }
-            c.Checked += (_, _) => Changed();
-            c.Unchecked += (_, _) => Changed();
-            root.Children.Add(c);
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = true };
+            var c = new CheckBox { IsChecked = !_hiddenInfo.Contains(item), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(c, Dock.Right);
+            row.Children.Add(c);
+            row.Children.Add(new TextBlock { Text = Loc.Get(label), Margin = new Thickness(0, 0, 24, 0) });
+            boxes[item] = c;
+            root.Children.Add(row);
         }
-        var close = new Button { Content = Loc.Get("gui.btn.close"), MinWidth = 84, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true };
-        close.Click += (_, _) => win.Close();
-        root.Children.Add(close);
+        var ok = new Button { Content = Loc.Get("gui.dlg.ok"), MinWidth = 84, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancel = new Button { Content = Loc.Get("gui.dlg.cancel"), MinWidth = 84, IsCancel = true };
+        ok.Click += (_, _) =>
+        {
+            var hidden = items.Where(i => boxes[i.Item].IsChecked != true).Select(i => i.Item);
+            _hiddenInfo = StreamInfo.NormalizeHidden(string.Join(",", hidden)).Split(',', StringSplitOptions.RemoveEmptyEntries);
+            OnPageChanged();
+            win.Close();
+        };
+        cancel.Click += (_, _) => win.Close();
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        root.Children.Add(buttons);
         win.Content = root;
         win.SourceInitialized += (_, _) => AppTheme.SetTitleBar(win);
         win.ShowDialog();
