@@ -35,19 +35,26 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(() =>
         {
             var path = connected ? _set.SourceOnSound : _set.SourceOffSound;
-            if (_engine != null && path.Length > 0) PlaySound(path);
+            var on = connected ? _set.SourceOnSoundEnabled : _set.SourceOffSoundEnabled;
+            if (_engine != null && on && path.Length > 0) PlaySound(path);
         });
     }
 
     /// <summary>送信元の接続音・切断音の欄（ファイル名＋参照＋試聴）。</summary>
-    private TextBox SoundRow(string labelKey, string field)
+    private TextBox SoundRow(string labelKey, string field, out CheckBox enable)
     {
         var box = Txt(220);
+        var sw = Check("");
+        sw.Margin = new Thickness(0, 0, 8, 0);
+        sw.ToolTip = Loc.Get("gui.tip.sounduse");
+        enable = sw;
         var browse = new Button { Content = Loc.Get("gui.sound.browse"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         browse.Click += (_, _) => OnBrowseSound(box);
         var test = new Button { Content = Loc.Get("gui.sound.test"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         test.Click += (_, _) => OnTestSound(box, field);
-        Row(labelKey, HPanel(box, browse, test), "gui.tip.srcsound", field);
+        sw.Checked += (_, _) => { box.IsEnabled = browse.IsEnabled = test.IsEnabled = true; };
+        sw.Unchecked += (_, _) => { box.IsEnabled = browse.IsEnabled = test.IsEnabled = false; };
+        Row(labelKey, HPanel(sw, box, browse, test), "gui.tip.srcsound", field);
         return box;
     }
 

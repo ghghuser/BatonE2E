@@ -37,6 +37,7 @@ public partial class MainWindow
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
     private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
+    private CheckBox chkSrcOnSound = null!, chkSrcOffSound = null!;
     private TextBox tbSound = null!, tbUpstream = null!, tbSrcOnSound = null!, tbSrcOffSound = null!;
     private RadioButton rbModeRelay = null!, rbModeMirror = null!;
     private Button btnGenSrc = null!, btnGenView = null!, btnProfileSave = null!, btnProfileDelete = null!;
@@ -241,8 +242,8 @@ public partial class MainWindow
         btnTestSound = new Button { Content = Loc.Get("gui.sound.test"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnTestSound.Click += (_, _) => OnTestSound(tbSound, "NotifySound");
         Row("gui.set.sound", HPanel(tbSound, btnBrowseSound, btnTestSound), "gui.tip.sound", "NotifySound");
-        tbSrcOnSound = SoundRow("gui.set.srconsound", "SourceOnSound");
-        tbSrcOffSound = SoundRow("gui.set.srcoffsound", "SourceOffSound");
+        tbSrcOnSound = SoundRow("gui.set.srconsound", "SourceOnSound", out chkSrcOnSound);
+        tbSrcOffSound = SoundRow("gui.set.srcoffsound", "SourceOffSound", out chkSrcOffSound);
 
         Group("gui.grp.files");
         btnOpenFolder = new Button { Content = Loc.Get("gui.set.openfolder"), Padding = new Thickness(10, 2, 10, 2) };
@@ -574,6 +575,8 @@ public partial class MainWindow
         tbSound.Text = s.NotifySound;
         tbSrcOnSound.Text = s.SourceOnSound;
         tbSrcOffSound.Text = s.SourceOffSound;
+        chkSrcOnSound.IsChecked = s.SourceOnSoundEnabled;
+        chkSrcOffSound.IsChecked = s.SourceOffSoundEnabled;
         chkSoundOn.IsChecked = s.NotifySoundEnabled;
         rbNotifyEvery.IsChecked = s.NotifyMode == JoinNotifier.Every;
         rbNotifyZero.IsChecked = s.NotifyMode == JoinNotifier.FromZero;
@@ -632,6 +635,8 @@ public partial class MainWindow
             NotifySound = tbSound.Text,
             SourceOnSound = tbSrcOnSound.Text.Trim(),
             SourceOffSound = tbSrcOffSound.Text.Trim(),
+            SourceOnSoundEnabled = chkSrcOnSound.IsChecked == true,
+            SourceOffSoundEnabled = chkSrcOffSound.IsChecked == true,
             NotifySoundEnabled = chkSoundOn.IsChecked == true,
             NotifyMode = rbNotifyFirst.IsChecked == true ? JoinNotifier.FirstOnly : rbNotifyZero.IsChecked == true ? JoinNotifier.FromZero : JoinNotifier.Every,
             CurrentProfile = _curProfile,

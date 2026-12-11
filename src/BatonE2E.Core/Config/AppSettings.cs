@@ -59,10 +59,12 @@ public sealed class AppSettings
     /// <summary>最小化したらタスクトレイへ入れる（タスクバーから消える）。</summary>
     public bool MinimizeToTray { get; set; } = true;
     /// <summary>視聴者が接続したときに鳴らす音声ファイル（wav/mp3/wma）。空なら鳴らさない。PC固有のため全体の設定（プロファイル対象外）。</summary>
-    public string NotifySound { get; set; } = "";
+    public string NotifySound { get; set; } = "sounds/viewer-join.wav";   // 同梱のサンプル（exeの横のsoundsフォルダ）
     /// <summary>送信元がつながったとき・切れたときに鳴らす音（空なら鳴らさない）。</summary>
-    public string SourceOnSound { get; set; } = "";
-    public string SourceOffSound { get; set; } = "";
+    public string SourceOnSound { get; set; } = "sounds/source-on.wav";
+    public string SourceOffSound { get; set; } = "sounds/source-off.wav";
+    public bool SourceOnSoundEnabled { get; set; } = true;
+    public bool SourceOffSoundEnabled { get; set; } = true;
     /// <summary>接続通知音を鳴らすか（音のファイル指定とは別に、いつでも切れる）。</summary>
     public bool NotifySoundEnabled { get; set; } = true;
     /// <summary>通知音を鳴らすタイミング（全体の設定）。every=人が増えるたび／fromzero=0から1のたび／first=最初の1人のみ。</summary>
@@ -210,7 +212,7 @@ public sealed class AppSettings
 
     /// <summary>全体の設定として config.json に保存する項目（これ以外は profiles/名前.json に保存）。</summary>
     internal static readonly string[] GlobalKeys =
-        { nameof(Language), nameof(Theme), nameof(LogToFile), nameof(MinimizeToTray), nameof(NotifySound), nameof(NotifySoundEnabled), nameof(NotifyMode), nameof(SourceOnSound), nameof(SourceOffSound), nameof(CurrentProfile) };
+        { nameof(Language), nameof(Theme), nameof(LogToFile), nameof(MinimizeToTray), nameof(NotifySound), nameof(NotifySoundEnabled), nameof(NotifyMode), nameof(SourceOnSound), nameof(SourceOffSound), nameof(SourceOnSoundEnabled), nameof(SourceOffSoundEnabled), nameof(CurrentProfile) };
 
     private JsonObject ToNode() => (JsonObject)JsonSerializer.SerializeToNode(this, Json)!;
 
@@ -223,6 +225,8 @@ public sealed class AppSettings
         NotifySound = other.NotifySound;
         SourceOnSound = other.SourceOnSound;
         SourceOffSound = other.SourceOffSound;
+        SourceOnSoundEnabled = other.SourceOnSoundEnabled;
+        SourceOffSoundEnabled = other.SourceOffSoundEnabled;
         NotifySoundEnabled = other.NotifySoundEnabled;
         NotifyMode = other.NotifyMode;
         Theme = other.Theme;

@@ -36,7 +36,7 @@ internal static class NotifyTests
         T.Check("通知のタイミング: 既定は人が増えるたび。不正な値は戻し、全体の設定として扱う", nm.NotifyMode == JoinNotifier.Every
             && new AppSettings().NotifyMode == JoinNotifier.Every && !new AppSettings { NotifyMode = JoinNotifier.FirstOnly }.ProfileJson().Contains("NotifyMode"));
 
-        T.Check("通知音: 設定の既定は空（鳴らさない）", new AppSettings().NotifySound == "" && new AppSettings().Check() == null);
+        T.Check("通知音: 設定の既定は同梱サンプルの相対パス（個別にオン）", new AppSettings().NotifySound == "sounds/viewer-join.wav" && new AppSettings().SourceOnSound == "sounds/source-on.wav" && new AppSettings().SourceOnSoundEnabled && new AppSettings().SourceOffSoundEnabled && new AppSettings().Check() == null);
         T.Check("通知音: wav/mp3/wmaは許可（大文字も可）", new[] { "a.wav", @"C:\x\b.MP3", "c.wma" }.All(f => new AppSettings { NotifySound = f }.Check() == null));
         var bad = new AppSettings { NotifySound = "evil.exe" }.Check();
         T.Check("通知音: 音声以外の拡張子は保存不可", bad != null && bad.Key == "gui.err.soundext" && bad.Field == "NotifySound");
