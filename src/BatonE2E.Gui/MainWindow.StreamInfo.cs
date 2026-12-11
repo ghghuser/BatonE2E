@@ -137,7 +137,7 @@ public partial class MainWindow
             var row = n / 2;
             var col = n % 2 * 2;
             if (col == 0) gMainInfo.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var lbl = new TextBlock { Text = Loc.Get(keys[n]), FontSize = 11, TextAlignment = TextAlignment.Center };
+            var lbl = new TextBlock { Text = Loc.Get(keys[n]), FontSize = 11, TextAlignment = TextAlignment.Left };
             lbl.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             AddInfoCell(lbl, row, col, true);
             _mainInfo[n] = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Background = Brushes.Transparent };
@@ -146,7 +146,7 @@ public partial class MainWindow
         }
         // 備考は、書いてあるときだけ下に1行足す（横いっぱい）
         gMainInfo.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var noteLabel = new TextBlock { Text = Loc.Get("gui.lbl.note"), FontSize = 11, TextAlignment = TextAlignment.Center };
+        var noteLabel = new TextBlock { Text = Loc.Get("gui.lbl.note"), FontSize = 11, TextAlignment = TextAlignment.Left };
         noteLabel.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         _mainNote = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Background = Brushes.Transparent };
         WithCopyMenu(_mainNote);
