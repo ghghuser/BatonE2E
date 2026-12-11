@@ -5,7 +5,7 @@ using System.Windows.Media.Animation;
 
 namespace BatonE2E.Gui;
 
-/// <summary>1行の文字。幅に収まらないときだけ、右から左へ繰り返し流す（末尾が左へ消えたら、先頭が右から出る）。</summary>
+/// <summary>1行の文字。長さに関わらず、右から左へ繰り返し流す（末尾が左へ消えたら、先頭が右から出る）。</summary>
 public sealed class Marquee : Canvas
 {
     private const double PixelsPerSecond = 40;
@@ -54,7 +54,7 @@ public sealed class Marquee : Canvas
         _text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var width = ActualWidth;
         var length = _text.DesiredSize.Width;
-        if (width <= 0 || length <= width) return;
+        if (width <= 0 || length <= 0) return;
         // 右端の外から左端の外までを繰り返す。開始時刻を前へずらして、最初は先頭が左端にある状態から始める
         _move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(width, -length, TimeSpan.FromSeconds((width + length) / PixelsPerSecond))
         {

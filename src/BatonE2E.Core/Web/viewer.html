@@ -31,6 +31,7 @@ button.eye:hover{background:none;color:var(--fg)}
 #title:empty{display:none}
 #title .clip{display:block;overflow:hidden;white-space:nowrap}
 #title .run{display:inline-block}
+#title .run{user-select:text}
 @media (prefers-reduced-motion:reduce){#title .clip{white-space:normal;word-break:break-all}}
 .stats{display:flex;flex-wrap:wrap;column-gap:1.25rem;color:var(--sub);font-variant-numeric:tabular-nums}
 #count{margin-left:auto;text-align:right}
@@ -202,9 +203,9 @@ function showTitle(){ // 幅に収まらないときだけ、右から左へ繰�
   e.textContent="";
   if(!song)return;
   const clip=document.createElement("span"),run=document.createElement("span");
-  clip.className="clip";run.className="run";run.textContent=song;clip.title=song;clip.append(run);e.append(clip);
+  clip.className="clip";run.className="run";run.textContent="♪♪♪ "+song+" ♪♪♪";clip.title=song;clip.append(run);e.append(clip);
   const w=clip.clientWidth,len=run.offsetWidth;
-  if(!w||len<=w||!run.animate||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  if(!w||!len||!run.animate||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const speed=40;   // 1秒あたりのピクセル数。開始をずらして、最初は先頭が左端にある状態から始める
   run.animate([{transform:"translateX("+w+"px)"},{transform:"translateX("+-len+"px)"}],{duration:(w+len)/speed*1000,delay:-w/speed*1000,iterations:Infinity});
 }

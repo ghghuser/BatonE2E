@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly Brush _okBrush, _errBrush, _textBrush;
 
     private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass, _vPublicUrl;
+    private string _song = "";
     private TextBox[] _vInfo = Array.Empty<TextBox>();   // 配信情報（番組名・DJ名・ジャンル・番組説明・関連URL・ビットレート。曲名はメイン画面）
 
     public MainWindow(AppSettings settings, bool settingsCorrupted)
@@ -45,6 +46,9 @@ public partial class MainWindow : Window
         Title = AppInfo.Title;
         InitConnList();
         BuildTiles();
+        var copy = new MenuItem { Header = Loc.Get("gui.song.copy") };
+        copy.Click += (_, _) => { if (_song.Length > 0) CopyText(_song); };
+        tbSong.ContextMenu = new ContextMenu { Items = { copy } };
         chkPause.Content = Loc.Get("gui.conn.pause");
         chkPause.ToolTip = Loc.Get("gui.tip.pause");
         chkPause.Checked += (_, _) => _engine?.SetPaused(true);
@@ -428,10 +432,10 @@ public partial class MainWindow : Window
             if (_vInfo[n].Text != text) _vInfo[n].Text = text;
         }
         ShowMainInfo(values, st?.SourceActive == true ? _engine?.Options.Note ?? "" : "");
-        var line = song.Length > 0 ? "♪ " + song : "";
-        tbSong.Text = line;
-        tbSong.ToolTip = line.Length > 0 ? line : null;
-        tbSong.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _song = song;
+        tbSong.Text = song.Length > 0 ? "♪♪♪ " + song + " ♪♪♪" : "";
+        tbSong.ToolTip = song.Length > 0 ? song : null;
+        tbSong.Visibility = song.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateStats()
