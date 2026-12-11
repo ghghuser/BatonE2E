@@ -33,6 +33,16 @@
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <StackPanel.Resources>
+                  <!-- メッセージ欄は、空のときは場所を取らない（余白だけが残らないように） -->
+                  <Style TargetType="TextBlock" x:Key="MsgLine">
+                    <Style.Triggers>
+                      <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Resources>
                 <WrapPanel>
                   <Border Padding="12,4" CornerRadius="14" Margin="0,0,6,0" BorderThickness="1" BorderBrush="{DynamicResource AccentHoverBrush}">
                     <TextBlock x:Name="tbMode" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentHoverBrush}"/>
@@ -44,10 +54,10 @@
                     </StackPanel>
                   </Border>
                 </WrapPanel>
-                <TextBlock x:Name="tbSource" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="tbProblem" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="tbSecWarn" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="tbError" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="tbSource" Style="{StaticResource MsgLine}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="tbProblem" Style="{StaticResource MsgLine}" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="tbSecWarn" Style="{StaticResource MsgLine}" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="tbError" Style="{StaticResource MsgLine}" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                 <Button x:Name="btnBell" Margin="0,0,8,0" Padding="8,3" FontSize="15" FontFamily="Segoe UI Emoji, Segoe UI Symbol"/>

@@ -492,7 +492,7 @@ public partial class MainWindow : Window
             cap.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             var sub = new TextBlock { FontSize = 10, TextAlignment = TextAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            var val = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, Text = "—", Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            var val = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold, Text = "—", Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             var head = new DockPanel();
             DockPanel.SetDock(cap, Dock.Left);
             head.Children.Add(cap);
