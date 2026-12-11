@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using BatonE2E.Core;
 using BatonE2E.Core.Config;
 using BatonE2E.Core.Engine;
@@ -118,20 +119,30 @@ public partial class MainWindow
             var row = n / 2;
             var col = n % 2 * 2;
             if (col == 0) gMainInfo.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var lbl = new TextBlock { Text = Loc.Get(keys[n]), FontSize = 11, TextAlignment = TextAlignment.Right };
+            var lbl = new TextBlock { Text = Loc.Get(keys[n]), FontSize = 11, TextAlignment = TextAlignment.Center };
             lbl.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             AddInfoCell(lbl, row, col, true);
-            _mainInfo[n] = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
+            _mainInfo[n] = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Background = Brushes.Transparent };
+            WithCopyMenu(_mainInfo[n]);
             AddInfoCell(_mainInfo[n], row, col + 1, col == 0);
         }
         // 備考は、書いてあるときだけ下に1行足す（横いっぱい）
         gMainInfo.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var noteLabel = new TextBlock { Text = Loc.Get("gui.lbl.note"), FontSize = 11, TextAlignment = TextAlignment.Right };
+        var noteLabel = new TextBlock { Text = Loc.Get("gui.lbl.note"), FontSize = 11, TextAlignment = TextAlignment.Center };
         noteLabel.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-        _mainNote = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
+        _mainNote = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Background = Brushes.Transparent };
+        WithCopyMenu(_mainNote);
         _mainNoteCells = new[] { AddInfoCell(noteLabel, 3, 0, true), AddInfoCell(_mainNote, 3, 1, false) };
         Grid.SetColumnSpan(_mainNoteCells[1], 3);
         foreach (var c in _mainNoteCells) c.BorderThickness = new Thickness(0, 1, c.BorderThickness.Right, 0);
+    }
+
+    /// <summary>右クリックで、その欄の内容をコピーできる。</summary>
+    private void WithCopyMenu(TextBlock t)
+    {
+        var item = new MenuItem { Header = Loc.Get("gui.info.copy") };
+        item.Click += (_, _) => { if (t.Text.Length > 0 && t.Text != "—") CopyText(t.Text); };
+        t.ContextMenu = new ContextMenu { Items = { item } };
     }
 
     /// <summary>右と下に罫線を引いた升目に入れる（表の外周は外側の枠が受け持つ）。</summary>
