@@ -35,7 +35,7 @@
               <StackPanel Grid.Column="0" Margin="0,0,8,0">
                 <StackPanel.Resources>
                   <!-- メッセージ欄は、空のときは場所を取らない（余白だけが残らないように） -->
-                  <Style TargetType="TextBlock" x:Key="MsgLine">
+                  <Style TargetType="TextBlock" x:Key="MsgLine" BasedOn="{StaticResource {x:Type TextBlock}}">
                     <Style.Triggers>
                       <Trigger Property="Text" Value="">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -54,17 +54,17 @@
                     </StackPanel>
                   </Border>
                 </WrapPanel>
-                <TextBlock x:Name="tbSource" Style="{StaticResource MsgLine}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="tbProblem" Style="{StaticResource MsgLine}" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="tbSecWarn" Style="{StaticResource MsgLine}" Margin="0,4,0,0" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="tbError" Style="{StaticResource MsgLine}" Margin="0,4,0,0" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="tbSource" Style="{StaticResource MsgLine}" Margin="0,6,0,2" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="tbProblem" Style="{StaticResource MsgLine}" Margin="0,6,0,2" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="tbSecWarn" Style="{StaticResource MsgLine}" Margin="0,6,0,2" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="tbError" Style="{StaticResource MsgLine}" Margin="0,6,0,2" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                 <Button x:Name="btnBell" Margin="0,0,8,0" Padding="8,3" FontSize="15" FontFamily="Segoe UI Emoji, Segoe UI Symbol"/>
                 <Button x:Name="btnStartStop" Style="{StaticResource PrimaryButton}" VerticalAlignment="Stretch" MinWidth="120"/>
               </StackPanel>
               <!-- 曲名は、枠の左右いっぱいの幅で表示する（長いときは流れる） -->
-              <local:Marquee x:Name="tbSong" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="Collapsed"/>
+              <local:Marquee x:Name="tbSong" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,2" Visibility="Collapsed"/>
             </Grid>
           </Border>
 

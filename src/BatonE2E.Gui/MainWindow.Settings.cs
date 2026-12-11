@@ -581,6 +581,7 @@ public partial class MainWindow
         ApplySoundEnabled();
         _loading = false;
         UpdateDirty();
+        UpdatePublicUrl(ReadUi(out _));
     }
 
     /// <summary>画面の値から設定を作る。数値が不正なら issue を返す（黙って既定値にしない）。</summary>
@@ -664,7 +665,7 @@ public partial class MainWindow
         var ns = ReadUi(out var issue);
         if (issue == null) UpdateWarns(ns);   // 数値を入力している途中は、前の表示のまま
         ApplyGlobals(ns);
-        _vPublicUrl.Text = PublicUrlOf(ns);
+        UpdatePublicUrl(ns);
         var dirty = ns.ProfileJson() != _set.ProfileJson() || BoxName() != _curProfile;   // 入力欄に新しい名前を書いた状態も「未保存」
         tbDirty.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
         tbProfileLabel.SetResourceReference(TextBlock.ForegroundProperty, dirty ? "WarnBrush" : "AccentHoverBrush");
@@ -673,10 +674,18 @@ public partial class MainWindow
         _draftTimer.Start();
     }
 
+    private void UpdatePublicUrl(AppSettings s)
+    {
+        var url = PublicUrlOf(s);
+        _vPublicUrl.Text = url.Length > 0 ? url : "—";
+    }
+
     /// <summary>視聴者に知らせる公開URL（ドメイン＋視聴URLパス）。ドメインが正しいURLでなければ空。</summary>
     private static string PublicUrlOf(AppSettings s)
     {
-        if (!Uri.TryCreate(s.PublicUrl.Trim(), UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps)) return "";
+        var domain = s.PublicUrl.Trim();
+        if (domain.Length > 0 && !domain.Contains("://")) domain = "https://" + domain;   // https:// を省いて入れてもよい
+        if (!Uri.TryCreate(domain, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps)) return "";
         if (s.IsMirror && !s.MirrorServePage) return "";   // 鏡は視聴ページを配信しない設定のとき、視聴URLがない
         var path = s.IsMirror ? MirrorUrl.MirrorViewPath(s.UpstreamUrl, s.MirrorNumber) : s.ViewPath;
         return u.GetLeftPart(UriPartial.Authority) + path;
