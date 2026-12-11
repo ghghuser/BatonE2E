@@ -6,11 +6,11 @@
 <meta name="batone-mirrors" content="{{MIRRORS}}">
 <title>{{TITLE}}</title>
 <style>
-:root{--bg:#fff;--fg:#1b1b1b;--sub:#666;--card:#f3f4f6;--line:#d0d4da;--btn:#2b2f36;--btnh:#3a4049;--btnfg:#fff;--warn:#a16207;--err:#b91c1c;--dot:rgba(0,0,0,.045);--songbg:#dff1fa;--songfg:#0a5778}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8e8e8;--sub:#9aa0a6;--card:#1d2127;--line:#343a42;--btn:#3a3f47;--btnh:#4b515b;--btnfg:#f1f1f1;--warn:#facc15;--err:#f87171;--dot:rgba(255,255,255,.035);--songbg:#123544;--songfg:#9fe2ff}}
+:root{--bg:#e8edf2;--fg:#1b1b1b;--sub:#5b6570;--card:#f9fbfc;--line:#ccd6df;--btn:#2b2f36;--btnh:#3a4049;--btnfg:#fff;--warn:#a16207;--err:#b91c1c;--grain:rgba(70,100,130,.07);--songbg:#dff1fa;--songfg:#0a5778}
+@media (prefers-color-scheme:dark){:root{--bg:#141a21;--fg:#e8e8e8;--sub:#9aa6b2;--card:#1d242d;--line:#35404c;--btn:#3a3f47;--btnh:#4b515b;--btnfg:#f1f1f1;--warn:#facc15;--err:#f87171;--grain:rgba(140,175,210,.055);--songbg:#123544;--songfg:#9fe2ff}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:var(--fg);background-color:var(--bg);
- background-image:radial-gradient(var(--dot) 1px,transparent 1.5px),radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:12px 12px;background-position:0 0,6px 6px;font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+ background-image:repeating-linear-gradient(45deg,var(--grain) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,var(--grain) 0 1px,transparent 1px 7px);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
 main{max-width:26rem;margin:0 auto;padding:1.5rem 1rem}
 h1{font-size:1.25rem;margin:0 0 1rem;text-align:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem;margin-bottom:.75rem}
@@ -33,6 +33,7 @@ button.eye:hover{background:none;color:var(--fg)}
 #title .run{display:inline-block}
 @media (prefers-reduced-motion:reduce){#title .clip{white-space:normal;word-break:break-all}}
 .stats{display:flex;flex-wrap:wrap;column-gap:1.25rem;color:var(--sub);font-variant-numeric:tabular-nums}
+#count{margin-left:auto;text-align:right}
 .vol{display:flex;align-items:center;gap:.6rem;margin-top:.75rem}
 .vol[hidden]{display:none}
 .vol label{margin:0}
@@ -41,10 +42,10 @@ button.eye:hover{background:none;color:var(--fg)}
 #via{color:var(--sub);font-size:.85rem;word-break:break-all;white-space:pre-line} #via:empty{display:none}
 #info{font-size:.9rem}
 #info[hidden]{display:none}
-.irow{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0;border-bottom:1px dashed var(--line)}
+.irow{display:flex;gap:.75rem;padding:.2rem 0;border-bottom:1px dashed var(--line)}
 .irow:last-child{border-bottom:0}
-.irow>:first-child{color:var(--sub);white-space:nowrap}
-.irow>:last-child{text-align:right;min-width:0;word-break:break-all;color:inherit}
+.irow>:first-child{flex:0 0 6.5em;color:var(--sub);white-space:nowrap}
+.irow>:last-child{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;color:inherit}
 .irow a:last-child{text-decoration:underline}
 </style>
 </head>
@@ -166,19 +167,25 @@ function showVia(on){
 const webUrl=s=>{try{return/^https?:\/\//i.test(s)&&new URL(s)?s:"";}catch{return"";}};
 function showInfo(m){ // 配信の情報（暗号化されて届く）。値はすべて文字として表示し、空の項目は出さない
   const box=$("info");if(!box)return;
-  box.textContent="";
+  const rows=[];
   const str=v=>typeof v==="string"?v.slice(0,500):"",num=v=>Number.isInteger(v)&&v>0?v:0;
   const row=(label,value,link)=>{
-    if(!value)return;
-    const d=document.createElement("div"),k=document.createElement("span"),v=document.createElement(link?"a":"span");
-    d.className="irow";k.textContent=label;v.textContent=value;
-    if(link){v.href=value;v.target="_blank";v.rel="noopener noreferrer";}
-    d.append(k,v);box.append(d);
+    if(value)rows.push([label,value,!!link]);
   };
   const url=(label,v)=>{const s=str(v);row(label,s,!!webUrl(s));};
   if(m){
     row(T.iName,str(m.name));row(T.iDj,str(m.dj));row(T.iGenre,str(m.genre));row(T.iDesc,str(m.desc));url(T.iUrl,m.url);
     url(T.iOrigin,webUrl(str(originPage())));
+  }
+  const sig=JSON.stringify(rows);
+  if(box.dataset.sig!==sig){   // 接続数だけの更新では作り直さない（横にずらして読んでいる位置を保つ）
+    box.dataset.sig=sig;box.textContent="";
+    for(const [label,value,link] of rows){
+      const d=document.createElement("div"),k=document.createElement("span"),v=document.createElement(link?"a":"span");
+      d.className="irow";k.textContent=label;v.textContent=value;v.title=value;
+      if(link){v.href=value;v.target="_blank";v.rel="noopener noreferrer";}
+      d.append(k,v);box.append(d);
+    }
   }
   box.hidden=!box.firstChild;
   const c=$("count");   // 接続数は再生時間の右に出す
