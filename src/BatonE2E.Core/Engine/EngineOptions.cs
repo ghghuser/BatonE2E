@@ -26,6 +26,12 @@ public sealed class EngineOptions
     public TimeSpan SourceIdleTimeout { get; set; } = TimeSpan.FromSeconds(30);
     /// <summary>視聴ページの題名・見出し。既定ではアプリ名を出さない。</summary>
     public string PageTitle { get; set; } = "ライブ配信";
+    /// <summary>視聴ページの題名の色（"#RRGGBB"。空ならページの既定の色）。</summary>
+    public string TitleColor { get; set; } = "";
+
+    /// <summary>"#RRGGBB" だけを通す（ページへそのまま埋め込むため）。それ以外は空。</summary>
+    public static string NormalizeColor(string? color) =>
+        color is { Length: 7 } && color[0] == '#' && color.Skip(1).All(char.IsAsciiHexDigit) ? color.ToUpperInvariant() : "";
     public string ViewBind { get; set; } = "127.0.0.1";
     public int ViewPort { get; set; } = 8080;
     /// <summary>視聴ページのURLパス（例: /live-abc）。既定は "/"。WebSocketは「パス/ws」。他のパスは404。</summary>

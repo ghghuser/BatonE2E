@@ -168,6 +168,16 @@ internal static class IntegrationTests
         }
         eng.SetPageInfo("", "");
 
+        // 視聴ページの題名の色（"#RRGGBB" だけを埋め込む）
+        T.Check("設定: 色の指定は #RRGGBB だけ", EngineOptions.NormalizeColor("#a1b2c3") == "#A1B2C3" && EngineOptions.NormalizeColor("red}</style>") == "" && EngineOptions.NormalizeColor("#12345g") == "");
+        o.TitleColor = "#3366CC";
+        using (var web = new HttpClient())
+        {
+            var page = await web.GetStringAsync($"http://127.0.0.1:{o.ViewPort}/");
+            T.Check("結合: 視聴ページに題名の色が入る", page.Contains("#h1{color:#3366CC}"));
+        }
+        o.TitleColor = "";
+
         // AAC+ の別名は audio/aac として扱う
         await SendAsync(o.SourcePort, $"SOURCE /m HTTP/1.0\r\nAuthorization: Basic {basic}\r\nContent-Type: audio/aacp\r\n\r\n", Array.Empty<byte>());
         await WaitAsync(() => eng.Stats.SourceMime == "audio/aac");

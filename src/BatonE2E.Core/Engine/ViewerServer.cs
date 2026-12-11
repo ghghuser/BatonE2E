@@ -134,16 +134,24 @@ internal sealed class ViewerServer : IAsyncDisposable
             _scriptWarned = true;
             AppLog.Warn(Loc.Get("log.viewer.scriptchanged"));
         }
+        // 題名の色。viewer.css より前に入れるので、viewer.css で指定した色があればそちらが勝つ
+        var color = EngineOptions.NormalizeColor(_o.TitleColor);
+        if (color.Length > 0) html = AddToHead(html, "#h1{color:" + color + "}");
         // viewer.css（viewerフォルダ）があれば、ページの<head>末尾へ差し込む（CSPの都合で外部ファイルではなく埋め込み）
         var cssFile = ViewerTemplate.FindFile("viewer.css");
         if (cssFile != null)
         {
             var css = File.ReadAllText(cssFile, Encoding.UTF8).Replace("</style", "<\\/style", StringComparison.OrdinalIgnoreCase);
-            var i = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
-            var tag = "<style>\n" + css + "\n</style>\n";
-            html = i >= 0 ? html.Insert(i, tag) : tag + html;
+            html = AddToHead(html, css);
         }
         return html;
+    }
+
+    private static string AddToHead(string html, string css)
+    {
+        var i = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        var tag = "<style>\n" + css + "\n</style>\n";
+        return i >= 0 ? html.Insert(i, tag) : tag + html;
     }
 
     private async Task HandleSocketAsync(HttpContext ctx)

@@ -46,6 +46,8 @@ public sealed class AppSettings
     /// <summary>空なら起動ごとに自動生成。</summary>
     public string ViewPassword { get; set; } = "";
     public string PageTitle { get; set; } = "ライブ配信";
+    /// <summary>視聴ページの題名の色（"#RRGGBB"。空ならページの既定の色）。</summary>
+    public string TitleColor { get; set; } = "";
     public int MaxViewers { get; set; } = 20;
     /// <summary>auto / off / on</summary>
     public string SourceTls { get; set; } = "auto";
@@ -127,6 +129,7 @@ public sealed class AppSettings
         var t = (SourceTls ?? "").ToLowerInvariant();
         SourceTls = t is "auto" or "off" or "on" ? t : "auto";
         if (string.IsNullOrWhiteSpace(PageTitle)) PageTitle = "ライブ配信";
+        TitleColor = EngineOptions.NormalizeColor(TitleColor);
         MaxConnPerClient = Math.Clamp(MaxConnPerClient, 0, 1000);
         RateWindowSec = Math.Clamp(RateWindowSec, 0, 3600);
         RateMaxRequests = Math.Clamp(RateMaxRequests, 0, 100000);
@@ -430,6 +433,7 @@ public sealed class AppSettings
             },
             MaxViewers = MaxViewers,
             PageTitle = PageTitle,
+            TitleColor = IsMirror ? "" : TitleColor,
             Note = Note,
             HiddenInfo = HiddenInfo,
             AcceptAnySourceUser = AcceptAnySourceUser,

@@ -106,8 +106,8 @@ public partial class MainWindow
         Row("gui.set.viewport", tbViewPort, "gui.tip.viewport", "ViewPort");
         tbViewPath = Txt(280);
         Row("gui.set.viewpath", tbViewPath, "gui.tip.viewpath", "ViewPath");
-        tbPageTitle = Txt(280);
-        Row("gui.set.title", tbPageTitle, "gui.tip.title", "PageTitle");
+        tbPageTitle = Txt(240);
+        Row("gui.set.title", HPanel(tbPageTitle, BuildTitleColor()), "gui.tip.title", "PageTitle");
         tbMaxViewers = Txt(100);
         Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
         ApplyMaxOnCommit(tbMaxViewers);
@@ -540,6 +540,7 @@ public partial class MainWindow
         tbViewPath.Text = s.ViewPath;
         tbMount.Text = s.Mount;
         tbPageTitle.Text = s.PageTitle;
+        ShowTitleColor(s.TitleColor);
         _vPublicUrl.Text = s.PublicUrl;
         LoadInfoCard(s);
         tbMaxViewers.Text = s.MaxViewers.ToString();
@@ -607,6 +608,7 @@ public partial class MainWindow
             ViewPath = tbViewPath.Text,
             Mount = tbMount.Text,
             PageTitle = tbPageTitle.Text,
+            TitleColor = _titleColor,
             PublicUrl = _vPublicUrl.Text.Trim(),
             Note = _vNote.Text,
             HiddenInfo = HiddenFromUi(),
@@ -645,7 +647,7 @@ public partial class MainWindow
         tbUpstream.IsEnabled = mirror;
         tbMirrorNo.IsEnabled = mirror;
         // ミラーでは視聴ページのパス・題名は自動で決まるので、これらも使わない
-        foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTemplate })
+        foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTitleColor, btnTitleColorReset, btnTemplate })
             c.IsEnabled = !mirror;
         // 選んでいる動作モードのタブは、枠を付けて目立たせる
         rbRelay.ClearValue(Control.BorderBrushProperty);
