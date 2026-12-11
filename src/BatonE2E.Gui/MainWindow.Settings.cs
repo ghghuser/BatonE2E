@@ -13,7 +13,7 @@ using BatonE2E.Core.Security;
 
 namespace BatonE2E.Gui;
 
-/// <summary>設定画面（見出し：入力欄の形式。詳細はⓘのツールチップ）。</summary>
+/// <summary>設定画面（見出し：入力欄の形式。詳細は項目名・入力欄のツールチップ）。</summary>
 public partial class MainWindow
 {
     private enum Msg { Muted, Ok, Err, Warn }
@@ -405,7 +405,7 @@ public partial class MainWindow
         _g.Children.Add(b);
     }
 
-    /// <summary>見出し（右寄せ）：入力欄（左揃えで頭をそろえる）＋ⓘ。</summary>
+    /// <summary>見出し（右寄せ）：入力欄（左揃えで頭をそろえる）。解説は見出しと入力欄のツールチップ。</summary>
     private void Row(string labelKey, FrameworkElement input, string? tipKey, string? field = null, params object[] tipArgs)
     {
         _g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -419,7 +419,12 @@ public partial class MainWindow
         _g.Children.Add(lbl);
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2), MinHeight = 26 };
         sp.Children.Add(input);
-        if (tipKey != null) sp.Children.Add(Info(tipKey, tipArgs));
+        if (tipKey != null)
+        {
+            // ⓘは置かない。項目名と入力欄にマウスを乗せると解説が出る（無効の欄でも出す）
+            AddTip(lbl, tipKey, tipArgs);
+            AddTip(sp, tipKey, tipArgs);
+        }
         Grid.SetRow(sp, r);
         Grid.SetColumn(sp, 1);
         _g.Children.Add(sp);
@@ -465,17 +470,12 @@ public partial class MainWindow
         foreach (var (key, t) in _warns) t.Visibility = active.Contains(key) ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private UIElement Info(string tipKey, object[] args)
+    private static void AddTip(FrameworkElement e, string tipKey, object[] args)
     {
-        var tb = new TextBlock
-        {
-            Text = "ⓘ", FontSize = 15, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(8, 0, 0, 0),
-            Cursor = Cursors.Help, VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = new ToolTip { Content = new TextBlock { Text = Loc.Get(tipKey, args), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } },
-        };
-        ToolTipService.SetInitialShowDelay(tb, 100);
-        ToolTipService.SetShowDuration(tb, 60000);
-        return tb;
+        e.ToolTip = new ToolTip { Content = new TextBlock { Text = Loc.Get(tipKey, args), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } };
+        ToolTipService.SetInitialShowDelay(e, 300);
+        ToolTipService.SetShowDuration(e, 60000);
+        ToolTipService.SetShowOnDisabled(e, true);
     }
 
     private TextBox Txt(double width)
