@@ -173,8 +173,8 @@ internal static class IntegrationTests
         o.TitleColor = "#3366CC";
         using (var web = new HttpClient())
         {
-            var page = await web.GetStringAsync($"http://127.0.0.1:{o.ViewPort}/");
-            T.Check("結合: 視聴ページに題名の色が入る", page.Contains("#h1{color:#3366CC}"));
+            var html = await web.GetStringAsync($"http://127.0.0.1:{o.ViewPort}/");
+            T.Check("結合: 視聴ページに題名の色が入る", html.Contains("#h1{color:#3366CC}"));
         }
         o.TitleColor = "";
 
