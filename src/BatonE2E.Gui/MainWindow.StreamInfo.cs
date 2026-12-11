@@ -15,72 +15,90 @@ public partial class MainWindow
     private Border[] _mainNoteCells = Array.Empty<Border>();
     private TextBox _vNote = null!;
     private Button _btnNote = null!;
-    private readonly Dictionary<string, CheckBox> _onPage = new();
+    private string[] _hiddenInfo = Array.Empty<string>();   // 視聴ページに載せない項目
+    private UIElement[] _relayOnly = Array.Empty<UIElement>();   // 鏡では隠す行
 
-    // ---------- 「ステータス」タブの枠 ----------
+    // ---------- 「ステータス」タブ（視聴用公開情報）の備考と表示設定 ----------
 
+    /// <summary>視聴用公開情報の枠の下に、「配信情報の表示設定」（小窓）と「備考」を置く。鏡では使わない。</summary>
     private void BuildInfoCard()
     {
-        // 右端の列は、視聴ページに載せるかのスイッチ（ビットレートは視聴ページに出さないので付けない）
-        gInfo.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var head = new TextBlock { Text = Loc.Get("gui.info.onpage"), FontSize = 11, Margin = new Thickness(8, 0, 0, 2), HorizontalAlignment = HorizontalAlignment.Center };
-        head.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-        Grid.SetColumn(head, 3);
-        gInfo.Children.Add(head);
-
-        var rows = new (string Label, string? Item)[]
+        var settingsRow = gView.RowDefinitions.Count;
+        gView.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var lbl = new TextBlock
         {
-            ("gui.lbl.progname", "name"), ("gui.lbl.dj", "dj"), ("gui.lbl.genre", "genre"),
-            ("gui.lbl.progdesc", "desc"), ("gui.lbl.progurl", "url"), ("gui.lbl.bitrate", null),
+            Text = Loc.Get("gui.lbl.infoshow"), Margin = new Thickness(0, 2, 12, 2), TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
         };
-        _vInfo = rows.Select(r =>
-        {
-            var row = gInfo.RowDefinitions.Count;
-            var box = AddRow(gInfo, r.Label);
-            if (r.Item != null) AddPageSwitch(row, r.Item);
-            return box;
-        }).ToArray();
+        lbl.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        Grid.SetRow(lbl, settingsRow);
+        var open = new Button { Content = Loc.Get("gui.btn.open"), Margin = new Thickness(0, 2, 0, 2), Padding = new Thickness(10, 2, 10, 2), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = Loc.Get("gui.tip.onpage") };
+        open.Click += (_, _) => OpenInfoShowDialog();
+        Grid.SetRow(open, settingsRow);
+        Grid.SetColumn(open, 1);
+        gView.Children.Add(lbl);
+        gView.Children.Add(open);
 
-        var noteRow = gInfo.RowDefinitions.Count;
-        _vNote = AddRow(gInfo, "gui.lbl.note");
+        var noteRow = gView.RowDefinitions.Count;
+        _vNote = AddRow(gView, "gui.lbl.note");
         _vNote.IsReadOnly = false;
         _vNote.MaxLength = StreamInfo.MaxNote;
         _vNote.ToolTip = Loc.Get("gui.tip.note");
         _vNote.TextChanged += (_, _) => UpdateDirty();
         _vNote.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) ApplyNote(); };
         // 備考の行は、コピーの代わりに［反映］を置く
-        gInfo.Children.Remove(gInfo.Children.OfType<Button>().Last());
+        gView.Children.Remove(gView.Children.OfType<Button>().Last());
         _btnNote = new Button { Content = Loc.Get("gui.btn.apply"), Margin = new Thickness(0, 2, 0, 2), Padding = new Thickness(10, 2, 10, 2) };
         _btnNote.Click += (_, _) => ApplyNote();
         Grid.SetRow(_btnNote, noteRow);
         Grid.SetColumn(_btnNote, 2);
-        gInfo.Children.Add(_btnNote);
-        AddPageSwitch(noteRow, "note");
+        gView.Children.Add(_btnNote);
+        _relayOnly = new UIElement[] { lbl, open }.Concat(gView.Children.Cast<UIElement>().Where(c => Grid.GetRow(c) == noteRow)).ToArray();
     }
 
-    private void AddPageSwitch(int row, string item)
+    /// <summary>どの項目を視聴ページに載せるかを、スイッチで選ぶ小窓。変えたらすぐ反映する。</summary>
+    private void OpenInfoShowDialog()
     {
-        var c = new CheckBox
+        var win = new Window
         {
-            IsChecked = true, Margin = new Thickness(8, 0, 0, 0), ToolTip = Loc.Get("gui.tip.onpage"),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Title = Loc.Get("gui.lbl.infoshow"), SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
+            Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = (Brush)FindResource("PanelBrush"),
+            FontFamily = (FontFamily)FindResource("UiFont"), FontSize = 13,
         };
-        c.Checked += (_, _) => OnPageChanged();
-        c.Unchecked += (_, _) => OnPageChanged();
-        Grid.SetRow(c, row);
-        Grid.SetColumn(c, 3);
-        gInfo.Children.Add(c);
-        _onPage[item] = c;
+        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
+        var items = new (string Item, string Label)[]
+        {
+            ("name", "gui.lbl.progname"), ("dj", "gui.lbl.dj"), ("genre", "gui.lbl.genre"),
+            ("desc", "gui.lbl.progdesc"), ("url", "gui.lbl.progurl"), ("note", "gui.lbl.note"),
+        };
+        foreach (var (item, label) in items)
+        {
+            var c = new CheckBox { Content = Loc.Get(label), IsChecked = !_hiddenInfo.Contains(item), Margin = new Thickness(0, 3, 0, 3) };
+            void Changed()
+            {
+                var set = _hiddenInfo.Where(x => x != item).ToList();
+                if (c.IsChecked != true) set.Add(item);
+                _hiddenInfo = StreamInfo.NormalizeHidden(string.Join(",", set)).Split(',', StringSplitOptions.RemoveEmptyEntries);
+                OnPageChanged();
+            }
+            c.Checked += (_, _) => Changed();
+            c.Unchecked += (_, _) => Changed();
+            root.Children.Add(c);
+        }
+        var close = new Button { Content = Loc.Get("gui.btn.close"), MinWidth = 84, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true, IsCancel = true };
+        close.Click += (_, _) => win.Close();
+        root.Children.Add(close);
+        win.Content = root;
+        win.SourceInitialized += (_, _) => AppTheme.SetTitleBar(win);
+        win.ShowDialog();
     }
 
-    private string HiddenFromUi() =>
-        string.Join(",", StreamInfo.PageItems.Where(i => _onPage.TryGetValue(i, out var c) && c.IsChecked != true));
+    private string HiddenFromUi() => string.Join(",", _hiddenInfo);
 
     private void LoadInfoCard(AppSettings s)
     {
         _vNote.Text = s.Note;
-        var hidden = s.HiddenInfo.Split(',');
-        foreach (var (item, c) in _onPage) c.IsChecked = !hidden.Contains(item);
+        _hiddenInfo = s.HiddenInfo.Split(',', StringSplitOptions.RemoveEmptyEntries);
     }
 
     /// <summary>スイッチは中継中でもすぐに反映する。</summary>

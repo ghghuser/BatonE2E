@@ -33,7 +33,6 @@ public partial class MainWindow : Window
 
     private readonly TextBox _vSrvServer, _vSrvPort, _vSrvMount, _vSrvUser, _vSrvPass, _vSrvTls, _vSrvFp, _vViewUrl, _vViewPass, _vPublicUrl;
     private string _song = "";
-    private TextBox[] _vInfo = Array.Empty<TextBox>();   // 配信情報（番組名・DJ名・ジャンル・番組説明・関連URL・ビットレート。曲名はメイン画面）
 
     public MainWindow(AppSettings settings, bool settingsCorrupted)
     {
@@ -86,7 +85,6 @@ public partial class MainWindow : Window
             UpdateDirty();
         };
 
-        tbBoxInfo.Text = Loc.Get("gui.box.info");
         BuildInfoCard();
         BuildMainInfo();
 
@@ -408,7 +406,7 @@ public partial class MainWindow : Window
         foreach (UIElement ch in gSource.Children)
             if (Grid.GetRow(ch) != urlRow) ch.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;
         tbBoxSource.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;
-        cardInfo.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;   // 鏡は暗号文しか扱わないので、中身は分からない
+        foreach (var e in _relayOnly) e.Visibility = mirror ? Visibility.Collapsed : Visibility.Visible;   // 鏡は暗号文しか扱わないので、中身は分からない
     }
 
     private string UpstreamText(EngineStats st, EngineOptions o) => st.Upstream switch
@@ -426,11 +424,6 @@ public partial class MainWindow : Window
         var i = st?.Info ?? StreamInfo.Empty;
         var song = st?.SongTitle ?? "";
         var values = new[] { i.Name, i.Dj, i.Genre, i.Description, i.Url, i.Bitrate > 0 ? i.Bitrate + " kbps" : "" };
-        for (var n = 0; n < values.Length; n++)
-        {
-            var text = values[n].Length > 0 ? values[n] : "—";
-            if (_vInfo[n].Text != text) _vInfo[n].Text = text;
-        }
         ShowMainInfo(values, st?.SourceActive == true ? _engine?.Options.Note ?? "" : "");
         _song = song;
         tbSong.Text = song.Length > 0 ? "♪♪♪ " + song + " ♪♪♪" : "";
