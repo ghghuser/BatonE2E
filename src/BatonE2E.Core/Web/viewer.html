@@ -10,7 +10,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#141a21;--fg:#e8e8e8;--sub:#9aa6b2;--card:#1d242d;--line:#35404c;--btn:#3a3f47;--btnh:#4b515b;--btnfg:#f1f1f1;--warn:#facc15;--err:#f87171;--grain:rgba(140,175,210,.055);--songbg:#123544;--songfg:#9fe2ff}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:var(--fg);background-color:var(--bg);
- background-image:repeating-linear-gradient(45deg,var(--grain) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,var(--grain) 0 1px,transparent 1px 7px);font:16px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+ background-image:repeating-linear-gradient(45deg,var(--grain) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,var(--grain) 0 1px,transparent 1px 7px);font:15px/1.6 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
 main{max-width:26rem;margin:0 auto;padding:1.5rem 1rem}
 h1{font-size:1.25rem;margin:0 0 1rem;text-align:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem;margin-bottom:.75rem}
@@ -41,7 +41,7 @@ button.eye:hover{background:none;color:var(--fg)}
 .vol input{flex:1;min-width:0;accent-color:var(--btn)}
 #note{display:block;text-align:right;color:var(--sub)}
 #via{color:var(--sub);font-size:.85rem;word-break:break-all;white-space:pre-line} #via:empty{display:none}
-#info{font-size:.9rem;display:grid;grid-template-columns:6.5em minmax(max-content,1fr);column-gap:.75rem;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#info{font-size:.9rem;display:grid;grid-template-columns:auto minmax(max-content,1fr);column-gap:.5rem;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #info::-webkit-scrollbar{height:6px}
 #info::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 #info::-webkit-scrollbar-track{background:transparent}
@@ -49,7 +49,7 @@ button.eye:hover{background:none;color:var(--fg)}
 .irow{display:contents}
 .irow>*{padding:.2rem 0;border-bottom:1px dashed var(--line);white-space:nowrap}
 .irow:last-child>*{border-bottom:0}
-.irow>:first-child{color:var(--sub);text-align:center}
+.irow>:first-child{color:var(--sub);text-align:center;padding-right:.25rem}
 .irow>:last-child{color:inherit}
 .irow a:last-child{text-decoration:underline}
 </style>
