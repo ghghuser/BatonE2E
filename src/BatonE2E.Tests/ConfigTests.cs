@@ -45,6 +45,12 @@ internal static class ConfigTests
 
             var o = new AppSettings().ToEngineOptions();
             T.Check("設定: パスワード空なら自動生成", o.SourcePassword.Length >= 16 && o.ViewPassword.Length >= 20);
+            var ti = new AppSettings { SourceIdleSec = 45, ViewerQueue = 128 }.ToEngineOptions();
+            var tc = new AppSettings { SourceIdleSec = 1, ViewerQueue = 1 }.ToEngineOptions();
+            T.Check("設定: 無通信タイムアウトと遅い視聴者の基準（既定30秒・64件）がエンジンへ渡り、範囲外は丸める",
+                o.SourceIdleTimeout == TimeSpan.FromSeconds(30) && o.ViewerQueue == 64
+                && ti.SourceIdleTimeout == TimeSpan.FromSeconds(45) && ti.ViewerQueue == 128
+                && tc.SourceIdleTimeout == TimeSpan.FromSeconds(5) && tc.ViewerQueue == 8);
             var o2 = new AppSettings { ViewPassword = "固定" }.ToEngineOptions();
             T.Check("設定: パスワード指定ならそのまま使う", o2.ViewPassword == "固定");
             var mir = new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/live", ViewPort = 9000, SourcePort = 9000, ViewPassword = "x", SourceTls = "off", SourceBind = "0.0.0.0" };

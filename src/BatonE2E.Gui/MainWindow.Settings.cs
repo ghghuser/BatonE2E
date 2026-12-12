@@ -20,7 +20,7 @@ public partial class MainWindow
 
     private TextBox tbSrcBind = null!, tbSrcPort = null!, tbViewPort = null!, tbViewPath = null!, tbPublicDomain = null!, tbMount = null!, tbPageTitle = null!,
         tbMaxViewers = null!, tbSrcPass = null!, tbViewPass = null!, tbConnLimit = null!, tbRateWin = null!, tbRateMax = null!,
-        tbRateBan = null!, tbRecount = null!, tbDeny = null!;
+        tbRateBan = null!, tbRecount = null!, tbIdle = null!, tbQueue = null!, tbDeny = null!;
     private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
     private ComboBox cbLang = null!;
     private TextBox tbMirrorNo = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
@@ -136,6 +136,10 @@ public partial class MainWindow
         Row("gui.set.recount", HPanel(tbRecount, Small(Loc.Get("gui.recount.unit"))), "gui.tip.recount", "RejectRecountSec");
         chkProxy = Check(Loc.Get("gui.set.proxy"));
         Row("", chkProxy, "gui.tip.proxy");
+        tbIdle = Txt(60);
+        Row("gui.set.idle", HPanel(tbIdle, Small(Loc.Get("gui.idle.unit"))), "gui.tip.idle", "SourceIdleSec");
+        tbQueue = Txt(60);
+        Row("gui.set.queue", HPanel(tbQueue, Small(Loc.Get("gui.queue.unit"))), "gui.tip.queue", "ViewerQueue");
         Warn("gui.sec.noproxy");
         tbDeny = Txt(340);
         tbDeny.AcceptsReturn = true;
@@ -578,6 +582,8 @@ public partial class MainWindow
         tbRateMax.Text = s.RateMaxRequests.ToString();
         tbRateBan.Text = s.RateBanSec.ToString();
         tbRecount.Text = s.RejectRecountSec.ToString();
+        tbIdle.Text = s.SourceIdleSec.ToString();
+        tbQueue.Text = s.ViewerQueue.ToString();
         chkProxy.IsChecked = s.UseProxyHeader;
         tbDeny.Text = s.DenyRules.Replace("\r", "").Replace("\n", "\r\n");
         chkLogFile.IsChecked = s.LogToFile;
@@ -641,6 +647,8 @@ public partial class MainWindow
             RateMaxRequests = Num(tbRateMax, "RateMaxRequests", "gui.set.rate", 0, 100000),
             RateBanSec = Num(tbRateBan, "RateBanSec", "gui.set.rate", 0, 86400),
             RejectRecountSec = Num(tbRecount, "RejectRecountSec", "gui.set.recount", 10, 86400),
+            SourceIdleSec = Num(tbIdle, "SourceIdleSec", "gui.set.idle", 5, 3600),
+            ViewerQueue = Num(tbQueue, "ViewerQueue", "gui.set.queue", 8, 4096),
             UseProxyHeader = chkProxy.IsChecked == true,
             DenyRules = tbDeny.Text.Replace("\r", ""),
             LogToFile = chkLogFile.IsChecked == true,
