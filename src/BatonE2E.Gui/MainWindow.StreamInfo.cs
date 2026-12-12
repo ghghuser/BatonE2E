@@ -65,7 +65,7 @@ public partial class MainWindow
             Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = (Brush)FindResource("PanelBrush"),
             FontFamily = (FontFamily)FindResource("UiFont"), FontSize = 13,
         };
-        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16), MinWidth = 260 };
+        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16), MinWidth = 200 };
         var items = new (string Item, string Label)[]
         {
             ("name", "gui.lbl.progname"), ("dj", "gui.lbl.dj"), ("genre", "gui.lbl.genre"),
@@ -75,11 +75,13 @@ public partial class MainWindow
         var boxes = new Dictionary<string, CheckBox>();
         foreach (var (item, label) in items)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = true };
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = false };
             var c = new CheckBox { IsChecked = !_hiddenInfo.Contains(item), VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(c, Dock.Right);
+            var name = new TextBlock { Text = Loc.Get(label), Width = 72 };
+            DockPanel.SetDock(name, Dock.Left);
+            DockPanel.SetDock(c, Dock.Left);
+            row.Children.Add(name);   // 項目名を左、スイッチはそのすぐ右（間を空けすぎない）
             row.Children.Add(c);
-            row.Children.Add(new TextBlock { Text = Loc.Get(label), Margin = new Thickness(0, 0, 24, 0) });
             boxes[item] = c;
             root.Children.Add(row);
         }

@@ -693,6 +693,7 @@ public partial class MainWindow
         if (!Uri.TryCreate(domain, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps)) return "";
         if (s.IsMirror && !s.MirrorServePage) return "";   // 鏡は視聴ページを配信しない設定のとき、視聴URLがない
         var path = s.IsMirror ? MirrorUrl.MirrorViewPath(s.UpstreamUrl, s.MirrorNumber) : s.ViewPath;
+        if (!u.Host.Contains('.') && u.Host != "localhost") return "";   // 「https/…」のような打ち間違いは無効にする
         return u.GetLeftPart(UriPartial.Authority) + path;
     }
 
