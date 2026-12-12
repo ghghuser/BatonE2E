@@ -65,7 +65,11 @@ public partial class MainWindow
             Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = (Brush)FindResource("PanelBrush"),
             FontFamily = (FontFamily)FindResource("UiFont"), FontSize = 13,
         };
-        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 16), MinWidth = 200 };
+        var root = new StackPanel { Margin = new Thickness(24, 16, 24, 16) };
+        var rowsBox = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+        rowsBox.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        rowsBox.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        root.Children.Add(rowsBox);
         var items = new (string Item, string Label)[]
         {
             ("name", "gui.lbl.progname"), ("dj", "gui.lbl.dj"), ("genre", "gui.lbl.genre"),
@@ -75,15 +79,18 @@ public partial class MainWindow
         var boxes = new Dictionary<string, CheckBox>();
         foreach (var (item, label) in items)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = false };
+            var r = rowsBox.RowDefinitions.Count;
+            rowsBox.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var c = new CheckBox { IsChecked = !_hiddenInfo.Contains(item), VerticalAlignment = VerticalAlignment.Center };
-            var name = new TextBlock { Text = Loc.Get(label), Width = 72 };
-            DockPanel.SetDock(name, Dock.Left);
-            DockPanel.SetDock(c, Dock.Left);
-            row.Children.Add(name);   // 項目名を左、スイッチはそのすぐ右（間を空けすぎない）
-            row.Children.Add(c);
+            c.Margin = new Thickness(0, 3, 0, 3);
+            // 項目名を左、スイッチはそのすぐ右（半角1文字分あける）。全体は窓の中央
+            var name = new TextBlock { Text = Loc.Get(label), Margin = new Thickness(0, 3, 7, 3), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(name, r);
+            Grid.SetRow(c, r);
+            Grid.SetColumn(c, 1);
+            rowsBox.Children.Add(name);
+            rowsBox.Children.Add(c);
             boxes[item] = c;
-            root.Children.Add(row);
         }
         var ok = new Button { Content = Loc.Get("gui.dlg.ok"), MinWidth = 84, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var cancel = new Button { Content = Loc.Get("gui.dlg.cancel"), MinWidth = 84, IsCancel = true };
@@ -95,7 +102,7 @@ public partial class MainWindow
             win.Close();
         };
         cancel.Click += (_, _) => win.Close();
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
         root.Children.Add(buttons);
