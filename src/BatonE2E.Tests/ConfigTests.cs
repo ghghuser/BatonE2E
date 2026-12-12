@@ -51,6 +51,9 @@ internal static class ConfigTests
                 o.SourceIdleTimeout == TimeSpan.FromSeconds(30) && o.ViewerQueue == 64
                 && ti.SourceIdleTimeout == TimeSpan.FromSeconds(45) && ti.ViewerQueue == 128
                 && tc.SourceIdleTimeout == TimeSpan.FromSeconds(5) && tc.ViewerQueue == 8);
+            var rt = new AppSettings { UpstreamRetrySec = 5, UpstreamRetryMaxSec = 3 }.ToEngineOptions();
+            T.Check("設定: 上流への再接続の待ち時間（既定2秒→最大60秒）がエンジンへ渡り、最大が最初より小さければ最初に合わせる",
+                o.UpstreamRetryMs == 2000 && o.UpstreamRetryMaxMs == 60_000 && rt.UpstreamRetryMs == 5000 && rt.UpstreamRetryMaxMs == 5000);
             var o2 = new AppSettings { ViewPassword = "固定" }.ToEngineOptions();
             T.Check("設定: パスワード指定ならそのまま使う", o2.ViewPassword == "固定");
             var mir = new AppSettings { Mode = "mirror", UpstreamUrl = "https://a.ts.net/live", ViewPort = 9000, SourcePort = 9000, ViewPassword = "x", SourceTls = "off", SourceBind = "0.0.0.0" };

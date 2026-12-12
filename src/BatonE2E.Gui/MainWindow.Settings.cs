@@ -23,7 +23,7 @@ public partial class MainWindow
         tbRateBan = null!, tbRecount = null!, tbIdle = null!, tbQueue = null!, tbDeny = null!;
     private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
     private ComboBox cbLang = null!;
-    private TextBox tbMirrorNo = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
+    private TextBox tbMirrorNo = null!, tbRetry = null!, tbRetryMax = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
     private TextBox tbMirrorList = null!;
     private TextBlock tbMirrorListWarn = null!;
     private RadioButton rbPolicyListed = null!, rbPolicyAny = null!, rbOrderOrigin = null!, rbOrderMirrors = null!;
@@ -189,6 +189,9 @@ public partial class MainWindow
         Row("gui.set.upstream", tbUpstream, "gui.tip.upstream", "UpstreamUrl");
         tbMirrorNo = Txt(60);
         Row("gui.set.mirrorno", tbMirrorNo, "gui.tip.mirrorno", "MirrorNumber");
+        tbRetry = Txt(50);
+        tbRetryMax = Txt(50);
+        Row("gui.set.retry", HPanel(tbRetry, Small(Loc.Get("gui.retry.p1")), tbRetryMax, Small(Loc.Get("gui.retry.p2"))), "gui.tip.retry", "UpstreamRetrySec,UpstreamRetryMaxSec");
         tbMirrorPreview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 340, Foreground = (Brush)FindResource("MutedBrush"), VerticalAlignment = VerticalAlignment.Center };
         Row("gui.set.mirrorpath", tbMirrorPreview, "gui.tip.mirrorpath");
         chkMirrorPage = Check(Loc.Get("gui.set.mirrorpage"));
@@ -549,6 +552,8 @@ public partial class MainWindow
         cbLang.SelectedIndex = s.Language switch { "ja" => 1, "en" => 2, _ => 0 };
         cbTheme.SelectedIndex = s.Theme switch { "light" => 1, "dark" => 2, _ => 0 };
         tbMirrorNo.Text = s.MirrorNumber.ToString();
+        tbRetry.Text = s.UpstreamRetrySec.ToString();
+        tbRetryMax.Text = s.UpstreamRetryMaxSec.ToString();
         rbModeRelay.IsChecked = s.Mode != "mirror";
         rbModeMirror.IsChecked = s.Mode == "mirror";
         tbUpstream.Text = s.UpstreamUrl;
@@ -619,6 +624,8 @@ public partial class MainWindow
         {
             Language = cbLang.SelectedIndex switch { 1 => "ja", 2 => "en", _ => "system" },
             MirrorNumber = Num(tbMirrorNo, "MirrorNumber", "gui.set.mirrorno", 1, 99),
+            UpstreamRetrySec = Num(tbRetry, "UpstreamRetrySec", "gui.set.retry", 1, 60),
+            UpstreamRetryMaxSec = Num(tbRetryMax, "UpstreamRetryMaxSec", "gui.set.retry", 1, 3600),
             Mode = rbModeMirror.IsChecked == true ? "mirror" : "relay",
             UpstreamUrl = tbUpstream.Text,
             MirrorServePage = chkMirrorPage.IsChecked == true,
@@ -675,6 +682,8 @@ public partial class MainWindow
         var mirror = rbModeMirror.IsChecked == true;
         tbUpstream.IsEnabled = mirror;
         tbMirrorNo.IsEnabled = mirror;
+        tbRetry.IsEnabled = mirror;
+        tbRetryMax.IsEnabled = mirror;
         // ミラーでは視聴ページのパス・題名は自動で決まるので、これらも使わない
         foreach (var c in new Control[] { tbSrcBind, tbSrcPort, tbMount, tbSrcPass, btnGenSrc, tbViewPass, btnGenView, rbTlsAuto, rbTlsOn, rbTlsOff, chkAnyUser, tbViewPath, tbPageTitle, btnTitleColor, btnTitleColorReset, btnTemplate })
             c.IsEnabled = !mirror;

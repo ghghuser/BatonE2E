@@ -84,7 +84,8 @@ public sealed class RelayEngine : IAsyncDisposable
                 _o.PageTitle = (baseTitle ?? _o.PageTitle) + " (" + Loc.Get("gui.mirror.suffix", _o.MirrorNumber) + ")";
                 _viewer = await ViewerServer.StartAsync(_o, Hub);
                 var uri = MirrorUrl.ToWebSocketUri(_o.UpstreamUrl)!;
-                _upstream = new UpstreamClient(uri, Hub, Stats, TimeSpan.FromMilliseconds(Math.Clamp(_o.UpstreamRetryMs, 50, 60_000)));
+                _upstream = new UpstreamClient(uri, Hub, Stats, TimeSpan.FromMilliseconds(Math.Clamp(_o.UpstreamRetryMs, 50, 60_000)),
+                    TimeSpan.FromMilliseconds(Math.Clamp(_o.UpstreamRetryMaxMs, 50, 3_600_000)));
                 _upstream.Start();
                 return;
             }

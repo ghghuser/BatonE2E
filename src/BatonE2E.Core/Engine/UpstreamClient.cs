@@ -11,19 +11,20 @@ namespace BatonE2E.Core.Engine;
 public sealed class UpstreamClient : IAsyncDisposable
 {
     private const int MaxMessage = CryptoConstants.MaxPayload + 256;
-    private static readonly TimeSpan MaxDelay = TimeSpan.FromSeconds(60);
 
     private readonly Uri _uri;
     private readonly StreamHub _hub;
     private readonly EngineStats _stats;
     private readonly TimeSpan _initialDelay;
+    private readonly TimeSpan _maxDelay;
     private readonly CancellationTokenSource _cts = new();
     private Task? _loop;
 
-    public UpstreamClient(Uri uri, StreamHub hub, EngineStats stats, TimeSpan? initialDelay = null)
+    public UpstreamClient(Uri uri, StreamHub hub, EngineStats stats, TimeSpan? initialDelay = null, TimeSpan? maxDelay = null)
     {
         _uri = uri; _hub = hub; _stats = stats;
         _initialDelay = initialDelay ?? TimeSpan.FromSeconds(2);
+        _maxDelay = maxDelay is { } m && m >= _initialDelay ? m : (_initialDelay > TimeSpan.FromSeconds(60) ? _initialDelay : TimeSpan.FromSeconds(60));
     }
 
     public void Start() => _loop = Task.Run(() => RunAsync(_cts.Token), _cts.Token);
@@ -57,7 +58,7 @@ public sealed class UpstreamClient : IAsyncDisposable
             lastLogged = reason;
             try { await Task.Delay(delay, ct); }
             catch (OperationCanceledException) { break; }
-            if (!gotData) delay = delay * 2 > MaxDelay ? MaxDelay : delay * 2;
+            if (!gotData) delay = delay * 2 > _maxDelay ? _maxDelay : delay * 2;
         }
         _stats.Upstream = UpstreamStatus.None;
     }

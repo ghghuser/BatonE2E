@@ -18,6 +18,10 @@ public sealed class AppSettings
     public bool IsMirror => Mode == "mirror";
     /// <summary>同じ元に複数のミラーを置くときの番号（1〜99）。</summary>
     public int MirrorNumber { get; set; } = 1;
+    /// <summary>上流へ再接続するときの最初の待ち秒数。</summary>
+    public int UpstreamRetrySec { get; set; } = 2;
+    /// <summary>再接続の待ち秒数は失敗のたびに倍になり、この秒数で止まる。</summary>
+    public int UpstreamRetryMaxSec { get; set; } = 60;
     /// <summary>ミラーでも視聴ページを配信する（ミラーの設定。既定はオフ＝暗号文のWebSocketだけ）。ミラーの運営者が悪意を持つとページを改ざんできる。</summary>
     public bool MirrorServePage { get; set; }
     /// <summary>ミラーの視聴ページに配信元のURLを表示する（既定はオフ。非公開の配信元が知られてしまうため）。</summary>
@@ -115,6 +119,8 @@ public sealed class AppSettings
         if (Theme != "light" && Theme != "dark") Theme = "auto";
         Mode = Mode == "mirror" ? "mirror" : "relay";
         MirrorNumber = Math.Clamp(MirrorNumber, 1, 99);
+        UpstreamRetrySec = Math.Clamp(UpstreamRetrySec, 1, 60);
+        UpstreamRetryMaxSec = Math.Clamp(UpstreamRetryMaxSec, UpstreamRetrySec, 3600);
         UpstreamUrl = (UpstreamUrl ?? "").Trim();
         if (UpstreamUrl.Length > 2048) UpstreamUrl = "";
         AllowedMirrors ??= "";
@@ -456,6 +462,8 @@ public sealed class AppSettings
             SourceTls = Enum.Parse<SourceTlsMode>(SourceTls, true),
             UpstreamUrl = IsMirror ? UpstreamUrl : "",
             MirrorNumber = MirrorNumber,
+            UpstreamRetryMs = UpstreamRetrySec * 1000,
+            UpstreamRetryMaxMs = UpstreamRetryMaxSec * 1000,
             MirrorServePage = IsMirror && MirrorServePage,
             MirrorShowOrigin = IsMirror && MirrorServePage && MirrorShowOrigin,
             AllowedMirrors = IsMirror ? new List<string>() : AllowedMirrorLines(),

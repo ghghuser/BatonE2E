@@ -70,6 +70,8 @@ public sealed class EngineOptions
     public string HiddenInfo { get; set; } = "";
     /// <summary>ミラーが上流へ再接続するときの最初の待ち時間（以後は倍々、最大60秒）。</summary>
     public int UpstreamRetryMs { get; set; } = 2000;
+    /// <summary>再接続の待ち時間は失敗のたびに倍にし、この上限（ミリ秒）で止める。</summary>
+    public int UpstreamRetryMaxMs { get; set; } = 60_000;
 
     /// <summary>視聴URLのパスを正規化。使える文字は英数字と - _ . ~ / のみ。不正なら "/"。</summary>
     public static string NormalizeViewPath(string? path)
