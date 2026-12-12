@@ -38,7 +38,7 @@ public partial class MainWindow
     private Button btnBrowseSound = null!, btnTestSound = null!;
     private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
     private CheckBox chkSrcOnSound = null!, chkSrcOffSound = null!;
-    private TextBox tbSound = null!, tbUpstream = null!, tbSrcOnSound = null!, tbSrcOffSound = null!;
+    private TextBox tbSound = null!, tbNotifyClient = null!, tbNotifyAll = null!, tbUpstream = null!, tbSrcOnSound = null!, tbSrcOffSound = null!;
     private RadioButton rbModeRelay = null!, rbModeMirror = null!;
     private Button btnGenSrc = null!, btnGenView = null!, btnProfileSave = null!, btnProfileDelete = null!;
     private TextBox tbProfileName = null!;
@@ -245,6 +245,9 @@ public partial class MainWindow
         rbNotifyFirst = Segment(Loc.Get("gui.notify.first"), "notify");
         _notifyModeBox = Segmented(rbNotifyEvery, rbNotifyZero, rbNotifyFirst);
         Row("gui.set.notifymode", _notifyModeBox, "gui.tip.notifymode");
+        tbNotifyClient = Txt(50);
+        tbNotifyAll = Txt(50);
+        Row("gui.set.notifythin", HPanel(Small(Loc.Get("gui.notifythin.p1")), tbNotifyClient, Small(Loc.Get("gui.notifythin.p2")), tbNotifyAll, Small(Loc.Get("gui.notifythin.p3"))), "gui.tip.notifythin", "NotifyPerClientSec,NotifyGlobalSec");
         tbSound = Txt(220);
         tbSound.TextChanged += (_, _) => UpdateBell();
         btnBrowseSound = new Button { Content = Loc.Get("gui.sound.browse"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
@@ -601,6 +604,8 @@ public partial class MainWindow
         chkSrcOnSound.IsChecked = s.SourceOnSoundEnabled;
         chkSrcOffSound.IsChecked = s.SourceOffSoundEnabled;
         chkSoundOn.IsChecked = s.NotifySoundEnabled;
+        tbNotifyClient.Text = s.NotifyPerClientSec.ToString();
+        tbNotifyAll.Text = s.NotifyGlobalSec.ToString();
         rbNotifyEvery.IsChecked = s.NotifyMode == JoinNotifier.Every;
         rbNotifyZero.IsChecked = s.NotifyMode == JoinNotifier.FromZero;
         rbNotifyFirst.IsChecked = s.NotifyMode == JoinNotifier.FirstOnly;
@@ -667,6 +672,8 @@ public partial class MainWindow
             SourceOffSoundEnabled = chkSrcOffSound.IsChecked == true,
             NotifySoundEnabled = chkSoundOn.IsChecked == true,
             NotifyMode = rbNotifyFirst.IsChecked == true ? JoinNotifier.FirstOnly : rbNotifyZero.IsChecked == true ? JoinNotifier.FromZero : JoinNotifier.Every,
+            NotifyPerClientSec = Num(tbNotifyClient, "NotifyPerClientSec", "gui.set.notifythin", 0, 3600),
+            NotifyGlobalSec = Num(tbNotifyAll, "NotifyGlobalSec", "gui.set.notifythin", 0, 3600),
             CurrentProfile = _curProfile,
             Theme = cbTheme.SelectedIndex switch { 1 => "light", 2 => "dark", _ => "auto" },
         };

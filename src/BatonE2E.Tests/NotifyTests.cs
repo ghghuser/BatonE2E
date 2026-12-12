@@ -16,6 +16,14 @@ internal static class NotifyTests
         T.Check("通知音: 同じ接続元は30秒以内は鳴らさない（再接続の連打対策）", !n.ShouldNotify("1.1.1.1", t0.AddSeconds(20)));
         T.Check("通知音: 同じ接続元も30秒たてば鳴らす", n.ShouldNotify("1.1.1.1", t0.AddSeconds(65)));
 
+        var cu = new JoinNotifier(10, 1);
+        T.Check("通知音の間引き: 設定した秒数（同じ接続元10秒・全体1秒）で動き、0なら制限なし",
+            cu.ShouldNotify("a", t0) && !cu.ShouldNotify("b", t0) && cu.ShouldNotify("b", t0.AddSeconds(2)) && !cu.ShouldNotify("a", t0.AddSeconds(5)) && cu.ShouldNotify("a", t0.AddSeconds(11))
+            && new JoinNotifier(0, 0).ShouldNotify("x", t0) && new JoinNotifier(0, 0).ShouldNotify("x", t0));
+        var nf = new AppSettings { NotifyPerClientSec = -5, NotifyGlobalSec = 99999 };
+        nf.Normalize();
+        T.Check("通知音の間引き: 既定30秒・3秒、範囲外は丸め、全体の設定として扱う", new AppSettings().NotifyPerClientSec == 30 && new AppSettings().NotifyGlobalSec == 3
+            && nf.NotifyPerClientSec == 0 && nf.NotifyGlobalSec == 3600 && !new AppSettings { NotifyGlobalSec = 9 }.ProfileJson().Contains("NotifyGlobalSec"));
         var big = new JoinNotifier();
         var t = t0;
         var okAll = true;

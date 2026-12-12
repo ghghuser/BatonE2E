@@ -1,7 +1,7 @@
 namespace BatonE2E.Core.Engine;
 
 /// <summary>視聴者の接続通知（音）を出す頻度の制限。自動再接続や連打で鳴り続けないようにする。
-/// 同じ接続元は <see cref="PerClient"/> に1回、全体でも <see cref="Global"/> に1回まで。</summary>
+/// 同じ接続元は PerClient に1回、全体でも Global に1回まで（既定は30秒・3秒。設定で変えられる）。</summary>
 public sealed class JoinNotifier
 {
     /// <summary>知らせるタイミング: 人が増えるたび。</summary>
@@ -12,8 +12,16 @@ public sealed class JoinNotifier
     public const string FirstOnly = "first";
 
     private bool _seenAny;
-    public static readonly TimeSpan PerClient = TimeSpan.FromSeconds(30);
-    public static readonly TimeSpan Global = TimeSpan.FromSeconds(3);
+    public const int DefaultPerClientSec = 30;
+    public const int DefaultGlobalSec = 3;
+    public TimeSpan PerClient { get; }
+    public TimeSpan Global { get; }
+
+    public JoinNotifier(int perClientSec = DefaultPerClientSec, int globalSec = DefaultGlobalSec)
+    {
+        PerClient = TimeSpan.FromSeconds(Math.Max(0, perClientSec));
+        Global = TimeSpan.FromSeconds(Math.Max(0, globalSec));
+    }
     private const int MaxTracked = 1000;
 
     private readonly Dictionary<string, DateTime> _last = new();

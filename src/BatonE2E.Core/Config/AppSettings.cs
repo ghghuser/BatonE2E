@@ -73,6 +73,10 @@ public sealed class AppSettings
     public bool NotifySoundEnabled { get; set; } = true;
     /// <summary>通知音を鳴らすタイミング（全体の設定）。every=人が増えるたび／fromzero=0から1のたび／first=最初の1人のみ。</summary>
     public string NotifyMode { get; set; } = JoinNotifier.Every;
+    /// <summary>接続通知音: 同じ接続元については、この秒数に1回まで（0=制限なし）。全体の設定。</summary>
+    public int NotifyPerClientSec { get; set; } = JoinNotifier.DefaultPerClientSec;
+    /// <summary>接続通知音: 全体で、この秒数に1回まで（0=制限なし）。全体の設定。</summary>
+    public int NotifyGlobalSec { get; set; } = JoinNotifier.DefaultGlobalSec;
     /// <summary>画面の配色。auto=OSに合わせる / light / dark。</summary>
     public string Theme { get; set; } = "auto";
     /// <summary>いま使っているプロファイルの名前（全体の設定。config.json に保存）。空なら保存時に「既定」。</summary>
@@ -153,6 +157,8 @@ public sealed class AppSettings
         ViewerQueue = Math.Clamp(ViewerQueue, 8, 4096);
         CurrentProfile = ProfileStore.CheckName(CurrentProfile) == null ? ProfileStore.Clean(CurrentProfile) : "";
         if (NotifyMode != JoinNotifier.FromZero && NotifyMode != JoinNotifier.FirstOnly) NotifyMode = JoinNotifier.Every;
+        NotifyPerClientSec = Math.Clamp(NotifyPerClientSec, 0, 3600);
+        NotifyGlobalSec = Math.Clamp(NotifyGlobalSec, 0, 3600);
         NotifySound = (NotifySound ?? "").Trim();
         SourceOnSound = (SourceOnSound ?? "").Trim();
         SourceOffSound = (SourceOffSound ?? "").Trim();
@@ -227,7 +233,7 @@ public sealed class AppSettings
 
     /// <summary>全体の設定として config.json に保存する項目（これ以外は profiles/名前.json に保存）。</summary>
     internal static readonly string[] GlobalKeys =
-        { nameof(Language), nameof(Theme), nameof(LogToFile), nameof(MinimizeToTray), nameof(NotifySound), nameof(NotifySoundEnabled), nameof(NotifyMode), nameof(SourceOnSound), nameof(SourceOffSound), nameof(SourceOnSoundEnabled), nameof(SourceOffSoundEnabled), nameof(CurrentProfile) };
+        { nameof(Language), nameof(Theme), nameof(LogToFile), nameof(MinimizeToTray), nameof(NotifySound), nameof(NotifySoundEnabled), nameof(NotifyMode), nameof(NotifyPerClientSec), nameof(NotifyGlobalSec), nameof(SourceOnSound), nameof(SourceOffSound), nameof(SourceOnSoundEnabled), nameof(SourceOffSoundEnabled), nameof(CurrentProfile) };
 
     private JsonObject ToNode() => (JsonObject)JsonSerializer.SerializeToNode(this, Json)!;
 
@@ -244,6 +250,8 @@ public sealed class AppSettings
         SourceOffSoundEnabled = other.SourceOffSoundEnabled;
         NotifySoundEnabled = other.NotifySoundEnabled;
         NotifyMode = other.NotifyMode;
+        NotifyPerClientSec = other.NotifyPerClientSec;
+        NotifyGlobalSec = other.NotifyGlobalSec;
         Theme = other.Theme;
     }
 

@@ -326,7 +326,7 @@ public partial class MainWindow : Window
             if (_curProfile.Length == 0) SaveStarted(ns);
             else AppLog.Info(Loc.Get("gui.log.started.unsaved"));
         }
-        _joinNotifier = new JoinNotifier();
+        _joinNotifier = new JoinNotifier(_set.NotifyPerClientSec, _set.NotifyGlobalSec);
         GraphReset();
         eng.Stats.ViewerJoined += OnViewerJoined;
         eng.Stats.SourceChanged += OnSourceChanged;
