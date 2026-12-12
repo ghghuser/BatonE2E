@@ -94,6 +94,12 @@ public sealed class AppSettings
     public int RejectRecountSec { get; set; } = ConnectionTracker.DefaultRecountSec;
     /// <summary>送信元から何も届かない状態がこの秒数続いたら切断する。</summary>
     public int SourceIdleSec { get; set; } = 30;
+    /// <summary>視聴者が少ない状態が続いたら、自動で配信（中継）を止める（既定オフ）。</summary>
+    public bool AutoStopEnabled { get; set; }
+    /// <summary>自動停止: 視聴者がこの人数以下の状態を「少ない」とみなす。</summary>
+    public int AutoStopViewers { get; set; } = 0;
+    /// <summary>自動停止: 少ない状態がこの分数続いたら止める。</summary>
+    public int AutoStopMinutes { get; set; } = 30;
     /// <summary>視聴者1人あたりの送信待ちの数。これを超えて遅れる視聴者は切断する。</summary>
     public int ViewerQueue { get; set; } = 64;
     /// <summary>拒否リスト（1行1規則: ip: / ua: / host:）。</summary>
@@ -154,6 +160,8 @@ public sealed class AppSettings
         RateBanSec = Math.Clamp(RateBanSec, 0, 86400);
         RejectRecountSec = Math.Clamp(RejectRecountSec, 10, 86400);
         SourceIdleSec = Math.Clamp(SourceIdleSec, 5, 3600);
+        AutoStopViewers = Math.Clamp(AutoStopViewers, 0, 1000);
+        AutoStopMinutes = Math.Clamp(AutoStopMinutes, 1, 1440);
         ViewerQueue = Math.Clamp(ViewerQueue, 8, 4096);
         CurrentProfile = ProfileStore.CheckName(CurrentProfile) == null ? ProfileStore.Clean(CurrentProfile) : "";
         if (NotifyMode != JoinNotifier.FromZero && NotifyMode != JoinNotifier.FirstOnly) NotifyMode = JoinNotifier.Every;

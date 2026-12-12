@@ -20,7 +20,7 @@ public partial class MainWindow
 
     private TextBox tbSrcBind = null!, tbSrcPort = null!, tbViewPort = null!, tbViewPath = null!, tbPublicDomain = null!, tbMount = null!, tbPageTitle = null!,
         tbMaxViewers = null!, tbSrcPass = null!, tbViewPass = null!, tbConnLimit = null!, tbRateWin = null!, tbRateMax = null!,
-        tbRateBan = null!, tbRecount = null!, tbIdle = null!, tbQueue = null!, tbDeny = null!;
+        tbRateBan = null!, tbRecount = null!, tbIdle = null!, tbQueue = null!, tbStopViewers = null!, tbStopMin = null!, tbDeny = null!;
     private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
     private ComboBox cbLang = null!;
     private TextBox tbMirrorNo = null!, tbRetry = null!, tbRetryMax = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
@@ -33,7 +33,7 @@ public partial class MainWindow
     private readonly Grid gSys = new() { Margin = new Thickness(4, 2, 10, 8) };
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
     private int _curTab;            // その番号（1=本流 2=鏡（分流） 3=詳細設定）
-    private CheckBox chkMirrorPage = null!, chkMirrorOrigin = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
+    private CheckBox chkMirrorPage = null!, chkMirrorOrigin = null!, chkAnyUser = null!, chkProxy = null!, chkAutoStop = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
     private RadioButton rbNotifyEvery = null!, rbNotifyZero = null!, rbNotifyFirst = null!;
@@ -115,6 +115,10 @@ public partial class MainWindow
         tbMaxViewers = Txt(100);
         Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
         ApplyMaxOnCommit(tbMaxViewers);
+        chkAutoStop = Check(Loc.Get("gui.set.autostop"));
+        tbStopViewers = Txt(50);
+        tbStopMin = Txt(50);
+        Row("", HPanel(chkAutoStop, Small(Loc.Get("gui.autostop.p1")), tbStopViewers, Small(Loc.Get("gui.autostop.p2")), tbStopMin, Small(Loc.Get("gui.autostop.p3"))), "gui.tip.autostop", "AutoStopEnabled,AutoStopViewers,AutoStopMinutes");
         tbViewPass = Txt(280);
         btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
@@ -591,6 +595,9 @@ public partial class MainWindow
         tbRateBan.Text = s.RateBanSec.ToString();
         tbRecount.Text = s.RejectRecountSec.ToString();
         tbIdle.Text = s.SourceIdleSec.ToString();
+        chkAutoStop.IsChecked = s.AutoStopEnabled;
+        tbStopViewers.Text = s.AutoStopViewers.ToString();
+        tbStopMin.Text = s.AutoStopMinutes.ToString();
         tbQueue.Text = s.ViewerQueue.ToString();
         chkProxy.IsChecked = s.UseProxyHeader;
         tbDeny.Text = s.DenyRules.Replace("\r", "").Replace("\n", "\r\n");
@@ -660,6 +667,9 @@ public partial class MainWindow
             RateBanSec = Num(tbRateBan, "RateBanSec", "gui.set.rate", 0, 86400),
             RejectRecountSec = Num(tbRecount, "RejectRecountSec", "gui.set.recount", 10, 86400),
             SourceIdleSec = Num(tbIdle, "SourceIdleSec", "gui.set.idle", 5, 3600),
+            AutoStopEnabled = chkAutoStop.IsChecked == true,
+            AutoStopViewers = Num(tbStopViewers, "AutoStopViewers", "gui.set.autostop", 0, 1000),
+            AutoStopMinutes = Num(tbStopMin, "AutoStopMinutes", "gui.set.autostop", 1, 1440),
             ViewerQueue = Num(tbQueue, "ViewerQueue", "gui.set.queue", 8, 4096),
             UseProxyHeader = chkProxy.IsChecked == true,
             DenyRules = tbDeny.Text.Replace("\r", ""),

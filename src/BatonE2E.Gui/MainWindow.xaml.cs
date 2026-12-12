@@ -102,7 +102,7 @@ public partial class MainWindow : Window
         btnLogCopy.Click += (_, _) => CopyText(txtLog.Text);
         btnLogSave.Click += OnLogSave;
         btnLogClear.Click += (_, _) => { _logs.Clear(); txtLog.Clear(); tbLogCount.Text = Loc.Get("gui.log.lines", 0); };
-        _statTimer.Tick += (_, _) => { UpdateStats(); UpdateTray(); GraphTick(); };
+        _statTimer.Tick += (_, _) => { UpdateStats(); UpdateTray(); GraphTick(); CheckAutoStop(); };
         _logTimer.Tick += (_, _) => FlushLogs();
         _statTimer.Start();
         _logTimer.Start();
@@ -367,10 +367,33 @@ public partial class MainWindow : Window
         UpdateDirty();
     }
 
+    private DateTime? _fewSince;
+    private bool _autoStopping;
+
+    /// <summary>視聴者が少ない状態が設定の時間続いたら、自動で止める（設定がオンのときだけ）。</summary>
+    private async void CheckAutoStop()
+    {
+        var eng = _engine;
+        var run = _running;
+        if (eng == null || run == null || !run.AutoStopEnabled || _autoStopping) { _fewSince = null; return; }
+        var viewers = eng.Hub?.ViewerCount ?? 0;
+        if (viewers > run.AutoStopViewers) { _fewSince = null; return; }
+        _fewSince ??= DateTime.Now;
+        if (DateTime.Now - _fewSince < TimeSpan.FromMinutes(run.AutoStopMinutes)) return;
+        _autoStopping = true;
+        try
+        {
+            AppLog.Warn(Loc.Get("gui.log.autostop", run.AutoStopViewers, run.AutoStopMinutes));
+            await StopAsync();
+        }
+        finally { _autoStopping = false; _fewSince = null; }
+    }
+
     private async Task StopAsync()
     {
         var eng = _engine;
         _engine = null;
+        _fewSince = null;
         if (eng != null) eng.Stats.ViewerJoined -= OnViewerJoined;
         if (eng != null) eng.Stats.SourceChanged -= OnSourceChanged;
         if (eng != null) AppLog.Info(Loc.Get("gui.log.summary", eng.Stats.PeakViewers, eng.Stats.TotalViewers));
