@@ -126,6 +126,7 @@ public sealed class EngineOptions
         Access.RateWindowSec = Math.Clamp(Access.RateWindowSec, 0, 3600);
         Access.RateMaxRequests = Math.Clamp(Access.RateMaxRequests, 0, 100000);
         Access.RateBanSec = Math.Clamp(Access.RateBanSec, 0, 86400);
+        Access.RejectRecountSec = Math.Clamp(Access.RejectRecountSec, 10, 86400);
         var rerr = AccessControl.ValidateRules(Access.DenyRules);
         if (rerr != null) throw new E2eCryptoException("bad-deny-rule: " + rerr);
         if (string.IsNullOrWhiteSpace(PageTitle)) PageTitle = "ライブ配信";

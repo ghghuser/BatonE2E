@@ -20,7 +20,7 @@ public partial class MainWindow
 
     private TextBox tbSrcBind = null!, tbSrcPort = null!, tbViewPort = null!, tbViewPath = null!, tbPublicDomain = null!, tbMount = null!, tbPageTitle = null!,
         tbMaxViewers = null!, tbSrcPass = null!, tbViewPass = null!, tbConnLimit = null!, tbRateWin = null!, tbRateMax = null!,
-        tbRateBan = null!, tbDeny = null!;
+        tbRateBan = null!, tbRecount = null!, tbDeny = null!;
     private RadioButton rbTlsAuto = null!, rbTlsOn = null!, rbTlsOff = null!, rbConflictNew = null!, rbConflictKeep = null!;
     private ComboBox cbLang = null!;
     private TextBox tbMirrorNo = null!, tbViewPort2 = null!, tbMaxViewers2 = null!;
@@ -32,7 +32,7 @@ public partial class MainWindow
     /// <summary>詳細設定（⚙のウィンドウに表示する）。ウィンドウを閉じていても入力欄は保持する。</summary>
     private readonly Grid gSys = new() { Margin = new Thickness(4, 2, 10, 8) };
     private Grid _g = null!;        // いま項目を追加している先のフォーム（中継 / 鏡 / 設定）
-    private int _curTab;            // その番号（1=本家 2=鏡 3=その他）
+    private int _curTab;            // その番号（1=本流 2=鏡（分流） 3=詳細設定）
     private CheckBox chkMirrorPage = null!, chkMirrorOrigin = null!, chkAnyUser = null!, chkProxy = null!, chkLogFile = null!, chkTray = null!, chkSoundOn = null!;
     private ComboBox cbTheme = null!;
     private Button btnBrowseSound = null!, btnTestSound = null!;
@@ -74,7 +74,7 @@ public partial class MainWindow
 
         ProfileHeader();
 
-        // ===== 中継タブ（配信ソフトから受けて中継する設定） =====
+        // ===== 本流タブ（配信ソフトから受けて中継する設定） =====
         UseForm(gSet, 1);
         // 目的の順: 配信ソフトから受ける → 視聴者に見せる → 守る → ミラー
         Group("gui.grp.net");
@@ -131,6 +131,8 @@ public partial class MainWindow
         var ratePanel = HPanel(tbRateWin, Small(Loc.Get("gui.rate.p1")), tbRateMax, Small(Loc.Get("gui.rate.p2")), tbRateBan, Small(Loc.Get("gui.rate.p3")));
         Row("gui.set.rate", ratePanel, "gui.tip.rate", "RateWindowSec,RateMaxRequests,RateBanSec");
         Warn("gui.sec.norate");
+        tbRecount = Txt(60);
+        Row("gui.set.recount", HPanel(tbRecount, Small(Loc.Get("gui.recount.unit"))), "gui.tip.recount", "RejectRecountSec");
         chkProxy = Check(Loc.Get("gui.set.proxy"));
         Row("", chkProxy, "gui.tip.proxy");
         Warn("gui.sec.noproxy");
@@ -167,7 +169,7 @@ public partial class MainWindow
         Row("gui.set.mirrorpolicy", Segmented(rbPolicyListed, rbPolicyAny), "gui.tip.mirrorpolicy");
         Warn("gui.sec.anymirror");
 
-        // ===== 鏡タブ（別のBatonE2Eから受けて中継する設定） =====
+        // ===== 鏡（分流）タブ（別のBatonE2Eから受けて中継する設定） =====
         UseForm(gMirror, 2);
         Group("gui.grp.mirror");
         rbModeRelay = Segment(Loc.Get("gui.mode.relay"), "mode");
@@ -192,7 +194,7 @@ public partial class MainWindow
         tbUpstream.TextChanged += (_, _) => UpdateMirrorPreview();
         tbMirrorNo.TextChanged += (_, _) => UpdateMirrorPreview();
 
-        // 「中継」タブと共通の項目は、同じ値を連動して表示する（どちらで変えても両方が変わる）
+        // 「本流」タブと共通の項目は、同じ値を連動して表示する（どちらで変えても両方が変わる）
         Group("gui.grp.mirrorshared");
         tbViewPort2 = Txt(100);
         LinkText(tbViewPort, tbViewPort2);
@@ -203,7 +205,7 @@ public partial class MainWindow
         ApplyMaxOnCommit(tbMaxViewers2);
         Note("gui.mirror.sharednote");
 
-        // ===== 設定タブ（このPC・このアプリの設定。プロファイルには含めない） =====
+        // ===== 詳細設定（⚙。このPC・このアプリの設定。プロファイルには含めない） =====
         UseForm(gSys, 3);
         Group("gui.grp.lang");
         cbLang = new ComboBox { Width = 260 };
@@ -566,6 +568,7 @@ public partial class MainWindow
         tbRateWin.Text = s.RateWindowSec.ToString();
         tbRateMax.Text = s.RateMaxRequests.ToString();
         tbRateBan.Text = s.RateBanSec.ToString();
+        tbRecount.Text = s.RejectRecountSec.ToString();
         chkProxy.IsChecked = s.UseProxyHeader;
         tbDeny.Text = s.DenyRules.Replace("\r", "").Replace("\n", "\r\n");
         chkLogFile.IsChecked = s.LogToFile;
@@ -628,6 +631,7 @@ public partial class MainWindow
             RateWindowSec = Num(tbRateWin, "RateWindowSec", "gui.set.rate", 0, 3600),
             RateMaxRequests = Num(tbRateMax, "RateMaxRequests", "gui.set.rate", 0, 100000),
             RateBanSec = Num(tbRateBan, "RateBanSec", "gui.set.rate", 0, 86400),
+            RejectRecountSec = Num(tbRecount, "RejectRecountSec", "gui.set.recount", 10, 86400),
             UseProxyHeader = chkProxy.IsChecked == true,
             DenyRules = tbDeny.Text.Replace("\r", ""),
             LogToFile = chkLogFile.IsChecked == true,

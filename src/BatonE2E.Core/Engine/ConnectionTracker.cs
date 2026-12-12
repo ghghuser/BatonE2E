@@ -48,7 +48,9 @@ public sealed class ConnectionTracker
     public int Active { get { lock (_lock) return _recs.Count(r => r.End == null); } }
 
     /// <summary>同じ接続元を数え直すまでの時間。視聴ページは自動で再接続を続けるので、そのたびには数えない。</summary>
-    public const long RecountMs = 5 * 60_000;
+    public const int DefaultRecountSec = 300;
+    public int RecountSec { get; set; } = DefaultRecountSec;
+    private long RecountMs => RecountSec * 1000L;
     private readonly Dictionary<(string, RejectKind), long> _counted = new();
 
     /// <summary>時刻（ミリ秒。試験で差し替える）。</summary>

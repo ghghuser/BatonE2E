@@ -82,6 +82,8 @@ public sealed class AppSettings
     /// <summary>RateWindowSec秒の間にこの回数以上アクセスしたら拒否。0=連打制限なし。</summary>
     public int RateMaxRequests { get; set; } = 30;
     public int RateBanSec { get; set; } = 60;
+    /// <summary>拒否した接続を、同じ接続元について数え直すまでの秒数。</summary>
+    public int RejectRecountSec { get; set; } = ConnectionTracker.DefaultRecountSec;
     /// <summary>拒否リスト（1行1規則: ip: / ua: / host:）。</summary>
     public string DenyRules { get; set; } = "";
     /// <summary>トンネル経由の接続元IP（X-Forwarded-For）を使う。</summary>
@@ -136,6 +138,7 @@ public sealed class AppSettings
         RateWindowSec = Math.Clamp(RateWindowSec, 0, 3600);
         RateMaxRequests = Math.Clamp(RateMaxRequests, 0, 100000);
         RateBanSec = Math.Clamp(RateBanSec, 0, 86400);
+        RejectRecountSec = Math.Clamp(RejectRecountSec, 10, 86400);
         CurrentProfile = ProfileStore.CheckName(CurrentProfile) == null ? ProfileStore.Clean(CurrentProfile) : "";
         if (NotifyMode != JoinNotifier.FromZero && NotifyMode != JoinNotifier.FirstOnly) NotifyMode = JoinNotifier.Every;
         NotifySound = (NotifySound ?? "").Trim();
@@ -433,7 +436,7 @@ public sealed class AppSettings
             Access = new AccessOptions
             {
                 MaxConnPerClient = MaxConnPerClient, RateWindowSec = RateWindowSec, RateMaxRequests = RateMaxRequests,
-                RateBanSec = RateBanSec, UseProxyHeader = UseProxyHeader, DenyRules = DenyRuleLines(),
+                RateBanSec = RateBanSec, RejectRecountSec = RejectRecountSec, UseProxyHeader = UseProxyHeader, DenyRules = DenyRuleLines(),
             },
             MaxViewers = MaxViewers,
             PageTitle = PageTitle,

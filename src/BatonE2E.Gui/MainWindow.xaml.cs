@@ -266,7 +266,7 @@ public partial class MainWindow : Window
 
     private void ShowPanel(int i)
     {
-        // 0=ステータス 1=本家 2=鏡（詳細設定は⚙のウィンドウ）。下のメッセージ欄は共通で、中身だけ切り替える
+        // 0=ステータス 1=本流 2=鏡（分流）（詳細設定は⚙のウィンドウ）。下のメッセージ欄は共通で、中身だけ切り替える
         svStatus.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
         svRelay.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed;
         svMirror.Visibility = i == 2 ? Visibility.Visible : Visibility.Collapsed;

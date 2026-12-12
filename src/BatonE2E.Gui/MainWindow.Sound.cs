@@ -58,7 +58,7 @@ public partial class MainWindow
         return box;
     }
 
-    /// <summary>ステータス画面の🔔／🔕。設定タブの「視聴者が接続したら音で知らせる」と同じものを切り替える。</summary>
+    /// <summary>ステータス画面の🔔／🔕。詳細設定の「視聴者が接続したら音で知らせる」と同じものを切り替える。</summary>
     private void UpdateBell()
     {
         if (btnBell == null || chkSoundOn == null) return;

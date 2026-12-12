@@ -182,7 +182,7 @@
                     </Border>
                   </StackPanel>
                 </ScrollViewer>
-                <!-- 本家・鏡: 入力欄は code-behind で組み立てる（見出し：入力欄、詳細はⓘ） -->
+                <!-- 本流・鏡: 入力欄は code-behind で組み立てる（見出し：入力欄、解説はツールチップ） -->
                 <ScrollViewer x:Name="svRelay" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Visibility="Collapsed">
                   <Grid x:Name="gSet" Margin="4,2,10,8"/>
                 </ScrollViewer>

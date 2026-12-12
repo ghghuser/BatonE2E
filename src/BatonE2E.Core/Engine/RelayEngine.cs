@@ -90,6 +90,7 @@ public sealed class RelayEngine : IAsyncDisposable
             }
             _enc = FrameEncryptor.Create(_o.ViewPassword, _o.Iterations);
             _monitor = FrameDecryptor.Create(_o.ViewPassword, _enc.Header);
+            Stats.Connections.RecountSec = _o.Access.RejectRecountSec;
             Hub = new StreamHub(_enc, _monitor, _o.MaxViewers, Stats);
             Hub.SetPageInfo(_o.Note, _o.HiddenInfo);
             if (_o.SourceTls != SourceTlsMode.Off) LoadCertificate();

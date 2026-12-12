@@ -14,6 +14,8 @@ public sealed class AccessOptions
     public int RateMaxRequests { get; set; } = 30;
     /// <summary>拒否する秒数。</summary>
     public int RateBanSec { get; set; } = 60;
+    /// <summary>拒否した接続を、同じ接続元について数え直すまでの秒数（視聴ページは自動で再接続を続けるため）。</summary>
+    public int RejectRecountSec { get; set; } = ConnectionTracker.DefaultRecountSec;
     /// <summary>拒否リスト。1行1規則: ip:アドレスまたはCIDR / ua:正規表現 / host:正規表現。#で始まる行は注釈。</summary>
     public List<string> DenyRules { get; set; } = new();
     /// <summary>トンネル（Tailscale Funnel/ngrok）経由の接続元IPを X-Forwarded-For から得る（接続がこのPC内から来た場合のみ有効）。</summary>

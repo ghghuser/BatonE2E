@@ -39,7 +39,7 @@ internal static class ConnectionTests
         rc.Reject(RejectKind.Denied, "1.2.3.4");
         rc.Reject(RejectKind.Denied, "5.6.7.8");
         T.Check("拒否数: 同じ接続元はすぐには数え直さない", rc.RejectedDenied == 2);
-        clock += ConnectionTracker.RecountMs;
+        clock += rc.RecountSec * 1000L;
         rc.Reject(RejectKind.Denied, "1.2.3.4");
         T.Check("拒否数: 時間がたてば数える", rc.RejectedDenied == 3);
         c.Reject(RejectKind.Denied); c.Reject(RejectKind.Denied); c.Reject(RejectKind.RateLimited); c.Reject(RejectKind.ConnLimit); c.Reject(RejectKind.Full);
