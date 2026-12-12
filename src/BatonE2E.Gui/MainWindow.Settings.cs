@@ -107,6 +107,7 @@ public partial class MainWindow
         Row("gui.set.viewport", tbViewPort, "gui.tip.viewport", "ViewPort");
         tbPublicDomain = Txt(280);
         Row("gui.set.publicdomain", tbPublicDomain, "gui.tip.publicdomain", "PublicUrl");
+        Warn("gui.warn.domainscheme");
         tbViewPath = Txt(280);
         Row("gui.set.viewpath", tbViewPath, "gui.tip.viewpath", "ViewPath");
         tbPageTitle = Txt(240);
@@ -469,7 +470,15 @@ public partial class MainWindow
     private void UpdateWarns(AppSettings s)
     {
         var active = s.SecurityWarnings();
-        foreach (var (key, t) in _warns) t.Visibility = active.Contains(key) ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var (key, t) in _warns)
+            t.Visibility = active.Contains(key) || (key == "gui.warn.domainscheme" && DomainLacksScheme(s.PublicUrl)) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>何か入っているのに「http://」「https://」で始まっていない。</summary>
+    private static bool DomainLacksScheme(string domain)
+    {
+        var d = domain.Trim();
+        return d.Length > 0 && !d.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !d.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
     }
 
     private static void AddTip(FrameworkElement e, string tipKey, object[] args)
