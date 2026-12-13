@@ -84,7 +84,7 @@ public partial class MainWindow
             var c = new CheckBox { IsChecked = !_hiddenInfo.Contains(item), VerticalAlignment = VerticalAlignment.Center };
             c.Margin = new Thickness(0, 3, 0, 3);
             // 項目名を左、スイッチはそのすぐ右（半角1文字分あける）。全体は窓の中央
-            var name = new TextBlock { Text = Loc.Get(label), Margin = new Thickness(0, 3, 7, 3), VerticalAlignment = VerticalAlignment.Center };
+            var name = new TextBlock { Text = Loc.Get(label), Margin = new Thickness(0, 3, 21, 3), VerticalAlignment = VerticalAlignment.Center };
             Grid.SetRow(name, r);
             Grid.SetRow(c, r);
             Grid.SetColumn(c, 1);

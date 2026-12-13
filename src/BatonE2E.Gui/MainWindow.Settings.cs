@@ -115,10 +115,10 @@ public partial class MainWindow
         tbMaxViewers = Txt(100);
         Row("gui.set.maxviewers", tbMaxViewers, "gui.tip.maxviewers", "MaxViewers");
         ApplyMaxOnCommit(tbMaxViewers);
-        chkAutoStop = Check(Loc.Get("gui.set.autostop"));
+        chkAutoStop = Check("");
         tbStopViewers = Txt(50);
         tbStopMin = Txt(50);
-        Row("", HPanel(chkAutoStop, Small(Loc.Get("gui.autostop.p1")), tbStopViewers, Small(Loc.Get("gui.autostop.p2")), tbStopMin, Small(Loc.Get("gui.autostop.p3"))), "gui.tip.autostop", "AutoStopEnabled,AutoStopViewers,AutoStopMinutes");
+        Row("gui.set.autostop", HPanel(chkAutoStop, Small(Loc.Get("gui.autostop.p1")), tbStopViewers, Small(Loc.Get("gui.autostop.p2")), tbStopMin, Small(Loc.Get("gui.autostop.p3"))), "gui.tip.autostop", "AutoStopEnabled,AutoStopViewers,AutoStopMinutes");
         tbViewPass = Txt(280);
         btnGenView = new Button { Content = Loc.Get("gui.set.gen"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
         btnGenView.Click += (_, _) => tbViewPass.Text = PassphraseGenerator.Generate();
